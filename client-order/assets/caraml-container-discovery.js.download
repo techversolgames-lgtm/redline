@@ -1,0 +1,185 @@
+(function (window, document) {
+  "use strict";
+
+  var state = window.__caramlContainerDiscovery || { seen: Object.create(null) };
+  window.__caramlContainerDiscovery = state;
+
+  function clipped(value, maximum) {
+    return String(value == null ? "" : value).trim().slice(0, maximum);
+  }
+
+  function safeSample(key, value) {
+    var text = clipped(value, 160);
+    if (!text) return "";
+    if (/email|phone|address|customer|first.?name|last.?name/i.test(key)) return "[redacted]";
+    if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(text)) return "[redacted]";
+    return text;
+  }
+
+  function addCandidate(output, source, path, value) {
+    if (value == null || output.length >= 40) return;
+    var type = Array.isArray(value) ? "array" : typeof value;
+    if (type === "object") return;
+    output.push({ source: source, path: clipped(path, 240), valueType: type, sample: safeSample(path, value) });
+  }
+
+  function flattenKnownObject(output, source, value, prefix, depth) {
+    if (!value || typeof value !== "object" || depth > 3 || output.length >= 40) return;
+    var blocked = /email|phone|address|customer|first.?name|last.?name/i;
+    Object.keys(value).slice(0, 40).forEach(function (key) {
+      if (blocked.test(key)) return;
+      var child = value[key];
+      var path = prefix ? prefix + "." + key : key;
+      if (child == null || typeof child !== "object") addCandidate(output, source, path, child);
+      else if (Array.isArray(child)) {
+        addCandidate(output, source, path + ".length", child.length);
+        if (child[0] && typeof child[0] === "object") flattenKnownObject(output, source, child[0], path + "[0]", depth + 1);
+      } else flattenKnownObject(output, source, child, path, depth + 1);
+    });
+  }
+
+  function getPath(root, path) {
+    try {
+      return path.split(".").reduce(function (value, key) { return value == null ? null : value[key]; }, root);
+    } catch (_error) { return null; }
+  }
+
+  function expectedSchemaTypes(pageType) {
+    if (pageType === "product_page_load") return ["product", "productgroup", "offer"];
+    if (pageType === "purchase") return ["order", "invoice"];
+    if (pageType === "cart_load" || pageType === "checkout_load") return ["itemlist", "offer", "product"];
+    if (pageType === "catalog_load") return ["collectionpage", "itemlist", "categorycode"];
+    return ["website", "webpage", "organization"];
+  }
+
+  function collectJsonLd(output, pageType) {
+    var expected = expectedSchemaTypes(pageType);
+    var nodes = document.querySelectorAll('script[type="application/ld+json"]');
+    Array.prototype.slice.call(nodes, 0, 5).forEach(function (node, scriptIndex) {
+      var text = String(node.textContent || "");
+      if (!text || text.length > 32768) return;
+      try {
+        var parsed = JSON.parse(text);
+        var entities = Array.isArray(parsed) ? parsed : (Array.isArray(parsed["@graph"]) ? parsed["@graph"] : [parsed]);
+        entities.slice(0, 10).forEach(function (entity, entityIndex) {
+          var schemaType = clipped(entity && entity["@type"], 80).toLowerCase();
+          if (!schemaType || !expected.some(function (type) { return schemaType.indexOf(type) !== -1; })) return;
+          flattenKnownObject(output, "jsonld", entity, "script[" + scriptIndex + "].entity[" + entityIndex + "]", 0);
+        });
+      } catch (_error) { return; }
+    });
+  }
+
+  function collectMeta(output) {
+    var selectors = [
+      'meta[property="og:type"]', 'meta[property="product:price:amount"]',
+      'meta[property="product:price:currency"]', 'meta[itemprop="price"]',
+      'meta[itemprop="priceCurrency"]', 'meta[itemprop="productID"]',
+      'meta[itemprop="sku"]'
+    ];
+    selectors.forEach(function (selector) {
+      var node = document.querySelector(selector);
+      if (node) addCandidate(output, "dom", selector + "@content", node.getAttribute("content"));
+    });
+  }
+
+  function collectKnownVariables(output, pageType) {
+    var pathsByType = {
+      product_page_load: ["ShopifyAnalytics.meta.product", "meta.product", "digitalData.product"],
+      purchase: ["Shopify.checkout", "digitalData.transaction"],
+      cart_load: ["Shopify.cart", "digitalData.cart"],
+      checkout_load: ["Shopify.checkout", "digitalData.cart"],
+      catalog_load: ["digitalData.category"],
+      frontpage_load: ["digitalData.page"]
+    };
+    (pathsByType[pageType] || []).forEach(function (path) {
+      var value = getPath(window, path);
+      if (value != null) flattenKnownObject(output, "window", value, path, 0);
+    });
+    if (Array.isArray(window.dataLayer)) {
+      window.dataLayer.slice(-20).forEach(function (entry, index) {
+        if (!entry || typeof entry !== "object") return;
+        var encoded = [entry.event, entry.eventName, entry.event_name]
+          .concat(Object.keys(entry))
+          .concat(entry.ecommerce && typeof entry.ecommerce === "object" ? Object.keys(entry.ecommerce) : [])
+          .join(" ")
+          .toLowerCase();
+        var wanted = pageType === "purchase" ? /purchase|transaction|order/ :
+          pageType === "product_page_load" ? /view_item|product|detail/ :
+          pageType === "cart_load" ? /cart/ : pageType === "checkout_load" ? /checkout/ : /page|category/;
+        if (wanted.test(encoded)) flattenKnownObject(output, "dataLayer", entry, "dataLayer[-" + (20 - index) + "]", 0);
+      });
+    }
+  }
+
+  function collectSignature(pageType) {
+    var candidates = [];
+    collectMeta(candidates);
+    collectJsonLd(candidates, pageType);
+    collectKnownVariables(candidates, pageType);
+    var canonical = document.querySelector('link[rel="canonical"]');
+    var canonicalValue = "";
+    if (canonical) {
+      try {
+        var canonicalUrl = new URL(canonical.getAttribute("href"), window.location.href);
+        canonicalValue = canonicalUrl.origin + canonicalUrl.pathname;
+      } catch (_error) {}
+    }
+    return {
+      version: 1,
+      title: safeSample("title", document.title),
+      canonical: clipped(canonicalValue, 500),
+      schemaTypes: Array.prototype.slice.call(document.querySelectorAll('script[type="application/ld+json"]'), 0, 5).map(function (node) {
+        try { var parsed = JSON.parse(node.textContent || "{}"); return clipped(parsed["@type"] || "graph", 80); } catch (_error) { return "invalid"; }
+      }),
+      candidates: candidates
+    };
+  }
+
+  function matchPattern(pathname, pattern) {
+    var actual = pathname.split("/").filter(Boolean);
+    var expected = pattern.split("/").filter(Boolean);
+    if (actual.length !== expected.length) return false;
+    return expected.every(function (part, index) { return part.charAt(0) === ":" || part === actual[index]; });
+  }
+
+  function submit(config) {
+    var page;
+    try { page = new URL(window.location.href); } catch (_error) { return; }
+    if (page.protocol !== "http:" && page.protocol !== "https:") return;
+    page.hash = "";
+    page.search = "";
+    var group = (config.groups || []).find(function (candidate) {
+      return candidate.origin === page.origin && matchPattern(page.pathname.replace(/\/$/, "") || "/", candidate.pathPattern);
+    });
+    // Never describe the tracking iframe as though it were the publisher page.
+    if (group && window.top !== window) group = null;
+    var key = config.containerTagId + "|" + page.origin + page.pathname + "|" + (group ? group.id + ":" + group.generation : "url");
+    if (state.seen[key]) return;
+    state.seen[key] = true;
+    var payload = { token: config.token, pageUrl: page.href };
+    if (group) {
+      payload.group = { id: group.id, pageType: group.pageType, generation: group.generation };
+      try { payload.signature = collectSignature(group.pageType); } catch (_error) {}
+    }
+    var body = JSON.stringify(payload);
+    if (body.length > 16000 && payload.signature) {
+      payload.signature.candidates = payload.signature.candidates.slice(0, 10);
+      body = JSON.stringify(payload);
+    }
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(config.endpoint, new Blob([body], { type: "text/plain" }))) return;
+    } catch (_error) {}
+    try { window.fetch(config.endpoint, { method: "POST", body: body, headers: { "Content-Type": "text/plain" }, credentials: "omit", keepalive: true }); } catch (_error) {}
+  }
+
+  function schedule(config) {
+    var run = function () { try { submit(config); } catch (_error) {} };
+    if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 2000 });
+    else window.setTimeout(run, 0);
+  }
+
+  var queue = window.CaraMLContainerDiscoveryQueue = window.CaraMLContainerDiscoveryQueue || [];
+  queue.splice(0).forEach(schedule);
+  queue.push = function (config) { schedule(config); return 1; };
+}(window, document));

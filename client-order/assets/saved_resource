@@ -1,0 +1,81 @@
+(function () {
+  try {
+    var w = window;
+    var d = document;
+    var storage = null;
+    try { storage = w.sessionStorage; } catch (_storageError) {}
+    var pageUrl = new URL(w.location.href);
+    var token = pageUrl.searchParams.get("caramlStep") || '';
+    if (!token && storage) { try { token = storage.getItem("__caramlHtlpStepToken") || ''; } catch (_storageError) {} }
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) { return; }
+    if (w.__caramlHtlpStepLauncherStarted) { return; }
+    w.__caramlHtlpStepLauncherStarted = true;
+    if (storage) { try { storage.setItem("__caramlHtlpStepToken", token); } catch (_storageError) {} }
+    if (pageUrl.searchParams.has("caramlStep")) {
+      pageUrl.searchParams.delete("caramlStep");
+      w.history.replaceState(w.history.state, '', pageUrl.href);
+    }
+    var currentScript = d.currentScript;
+    var source = currentScript && currentScript.src ? currentScript.src : '/tags/container-tag.js';
+    var scriptUrl = new URL('/tags/htlp-steps.js', new URL(source, w.location.href).origin);
+    scriptUrl.searchParams.set('token', token);
+    scriptUrl.searchParams.set('page', pageUrl.href);
+    var script = d.createElement('script');
+    script.async = true;
+    script.src = scriptUrl.href;
+    (d.head || d.body || d.documentElement).appendChild(script);
+  } catch (_error) { return; }
+}());
+
+(function (w, id) {
+  var registryKey = "__caramlExecutedContainerTags";
+  var registry = w[registryKey];
+  if (!registry || typeof registry !== "object") {
+    registry = Object.create(null);
+    w[registryKey] = registry;
+  }
+  if (registry[id]) { return; }
+  registry[id] = true;
+  try {
+    /* @caraml-rules
+    {"trackerSrc":"https://s1.engage-x.io/tags/caraml-tracker.js","executionRules":[],"rules":[{"eventType":"product_page_load","condition":"[...document.scripts].map(s=>s.textContent).map(x=>x.match(/(?:productExternalId=|content_ids:\\s*\\['|products\\[)([A-Za-z0-9_-]+)/)?.[1]).filter(Boolean).slice(0,1).length>0","audienceIds":["6a59fdb6510129b72e5d09ad"],"attrs":{"productIds":{"mode":"js","value":"[...document.scripts].map(s=>s.textContent).map(x=>x.match(/(?:productExternalId=|content_ids:\\s*\\['|products\\[)([A-Za-z0-9_-]+)/)?.[1]).filter(Boolean)"},"uid2":{"mode":"js","value":"Array.from(document.querySelectorAll(\"[data-product-id], [data-sku]\")).map(function (element) { return element.getAttribute(\"data-product-id\") || element.getAttribute(\"data-sku\"); }).filter(Boolean)"}},"productFeed":null},{"eventType":"purchase","condition":"(new RegExp(\"^/PayPalThanks\\\\.php/?$\").test(window.location.pathname)) || (((function(){try{return document.querySelector(\"div.confirmPopup\")!==null;}catch(_){return false;}})()) && (new RegExp(\"^/PayPalThanks\\\\.php/?$\").test(window.location.pathname))) || (((function(){try{return document.querySelector(\"div.confirmPopupButtons\")!==null;}catch(_){return false;}})()) && (new RegExp(\"^/PayPalThanks\\\\.php/?$\").test(window.location.pathname)))","audienceIds":["6a59fdcfdd820060bb54c8e3"],"attrs":{"cartCurrency":{"mode":"js","value":"(function () { var entry = (window.dataLayer || []).slice().reverse().find(function (item) { return item && item.ecommerce && item.ecommerce.currency; }); return entry && entry.ecommerce && entry.ecommerce.currency; })()"},"cartValue":{"mode":"js","value":"(function () { var entry = (window.dataLayer || []).slice().reverse().find(function (item) { return item && item.ecommerce && (item.ecommerce.value || item.ecommerce.revenue || item.ecommerce.total); }); return entry && entry.ecommerce && (entry.ecommerce.value || entry.ecommerce.revenue || entry.ecommerce.total); })()"},"orderId":{"mode":"js","value":"(function(){try{var v=window;var p=\"orderId\".replace(/^\\$\\.?/,\"\").replace(/\\[(\\d+)\\]/g,\".$1\").split(\".\").filter(Boolean);for(var i=0;i<p.length;i+=1){if(v===null||v===undefined)return undefined;v=v[p[i]];}return v;}catch(_){return undefined;}})()"},"productIds":{"mode":"js","value":"Array.from(document.querySelectorAll(\"[data-product-id], [data-sku]\")).map(function (element) { return element.getAttribute(\"data-product-id\") || element.getAttribute(\"data-sku\"); }).filter(Boolean)"}},"productFeed":null}]}
+    */(function () { function ensureTrackerLoaded() { var src = 'https://s1.engage-x.io/tags/caraml-tracker.js'; var scripts = document.getElementsByTagName('script'); for (var i = 0; i < scripts.length; i++) { if (scripts[i].src === src) return; } var s = document.createElement('script'); s.async = true; s.src = src; (document.body || document.documentElement).appendChild(s); } function ready(cb) { if (window.CaraMLTracker && typeof window.CaraMLTracker.track === 'function') { return cb(); } var tries = 0; var timer = setInterval(function () { tries++; if (window.CaraMLTracker && typeof window.CaraMLTracker.track === 'function') { clearInterval(timer); cb(); } else if (tries > 100) { clearInterval(timer); } }, 100); } function safeBool(fn) { try { return !!fn(); } catch (e) { return false; } } function whenDomReady(cb) { if (document.readyState === 'interactive' || document.readyState === 'complete') { return cb(); } document.addEventListener('DOMContentLoaded', function () { cb(); }, { once: true }); } function whenPageSettled(cb) { var QUIET_MS = 600; var MAX_WAIT_MS = 8000; var done = false; var lastChange = Date.now(); var startedAt = Date.now(); var lastUrl = location.href; var observer = null; function touch() { lastChange = Date.now(); } try { if (typeof MutationObserver === 'function') { observer = new MutationObserver(touch); observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true }); } } catch (e) {} function finish() { if (done) return; done = true; clearInterval(timer); if (observer) { try { observer.disconnect(); } catch (e) {} } try { cb(); } catch (e) {} } var timer = setInterval(function () { var now = Date.now(); if (location.href !== lastUrl) { lastUrl = location.href; touch(); return; } if (now - lastChange >= QUIET_MS) return finish(); if (now - startedAt >= MAX_WAIT_MS) return finish(); }, 100); } ensureTrackerLoaded(); whenDomReady(function () { ready(function () { if (safeBool(function () { return ([...document.scripts].map(s=>s.textContent).map(x=>x.match(/(?:productExternalId=|content_ids:\s*\['|products\[)([A-Za-z0-9_-]+)/)?.[1]).filter(Boolean).slice(0,1).length>0); })) { var data = {}; try { data.productIds = ([...document.scripts].map(s=>s.textContent).map(x=>x.match(/(?:productExternalId=|content_ids:\s*\['|products\[)([A-Za-z0-9_-]+)/)?.[1]).filter(Boolean)); } catch (e) {} try { data.uid2 = (Array.from(document.querySelectorAll("[data-product-id], [data-sku]")).map(function (element) { return element.getAttribute("data-product-id") || element.getAttribute("data-sku"); }).filter(Boolean)); } catch (e) {} var audiences = ['6a59fdb6510129b72e5d09ad']; for (var i = 0; i < audiences.length; i++) { try { var payload = { audienceId: audiences[i] }; for (var k in data) { if (Object.prototype.hasOwnProperty.call(data, k)) payload[k] = data[k]; } window.CaraMLTracker.track('product_page_load', payload); } catch (e) {} } } if (safeBool(function () { return ((new RegExp("^/PayPalThanks\\.php/?$").test(window.location.pathname)) || (((function(){try{return document.querySelector("div.confirmPopup")!==null;}catch(_){return false;}})()) && (new RegExp("^/PayPalThanks\\.php/?$").test(window.location.pathname))) || (((function(){try{return document.querySelector("div.confirmPopupButtons")!==null;}catch(_){return false;}})()) && (new RegExp("^/PayPalThanks\\.php/?$").test(window.location.pathname)))); })) { var data = {}; try { data.productIds = (Array.from(document.querySelectorAll("[data-product-id], [data-sku]")).map(function (element) { return element.getAttribute("data-product-id") || element.getAttribute("data-sku"); }).filter(Boolean)); } catch (e) {} try { data.cartValue = ((function () { var entry = (window.dataLayer || []).slice().reverse().find(function (item) { return item && item.ecommerce && (item.ecommerce.value || item.ecommerce.revenue || item.ecommerce.total); }); return entry && entry.ecommerce && (entry.ecommerce.value || entry.ecommerce.revenue || entry.ecommerce.total); })()); } catch (e) {} try { data.cartCurrency = ((function () { var entry = (window.dataLayer || []).slice().reverse().find(function (item) { return item && item.ecommerce && item.ecommerce.currency; }); return entry && entry.ecommerce && entry.ecommerce.currency; })()); } catch (e) {} try { data.orderId = ((function(){try{var v=window;var p="orderId".replace(/^\$\.?/,"").replace(/\[(\d+)\]/g,".$1").split(".").filter(Boolean);for(var i=0;i<p.length;i+=1){if(v===null||v===undefined)return undefined;v=v[p[i]];}return v;}catch(_){return undefined;}})()); } catch (e) {} var audiences = ['6a59fdcfdd820060bb54c8e3']; for (var i = 0; i < audiences.length; i++) { try { var payload = { audienceId: audiences[i] }; for (var k in data) { if (Object.prototype.hasOwnProperty.call(data, k)) payload[k] = data[k]; } window.CaraMLTracker.track('purchase', payload); } catch (e) {} } } }); }); })();
+  } catch (error) {
+    console.error("CaraML container tag failed", error);
+  }
+})(window, "6a59fde18b010b1e1be68e7c");
+
+(function (w, id) {
+  var registryKey = "__caramlExecutedContainerTags";
+  var registry = w[registryKey];
+  if (!registry || typeof registry !== "object") {
+    registry = Object.create(null);
+    w[registryKey] = registry;
+  }
+  if (registry[id]) { return; }
+  registry[id] = true;
+  try {
+    /* @caraml-rules
+    {"trackerSrc":"https://s1.caraml.net/tags/caraml-tracker.js","executionRules":[],"rules":[]}
+    */(function () {  function ready(cb) { if (window.CaraMLTracker && typeof window.CaraMLTracker.track === 'function') { return cb(); } var tries = 0; var timer = setInterval(function () { tries++; if (window.CaraMLTracker && typeof window.CaraMLTracker.track === 'function') { clearInterval(timer); cb(); } else if (tries > 100) { clearInterval(timer); } }, 100); } function safeBool(fn) { try { return !!fn(); } catch (e) { return false; } } function whenDomReady(cb) { if (document.readyState === 'interactive' || document.readyState === 'complete') { return cb(); } document.addEventListener('DOMContentLoaded', function () { cb(); }, { once: true }); } function whenPageSettled(cb) { var QUIET_MS = 600; var MAX_WAIT_MS = 8000; var done = false; var lastChange = Date.now(); var startedAt = Date.now(); var lastUrl = location.href; var observer = null; function touch() { lastChange = Date.now(); } try { if (typeof MutationObserver === 'function') { observer = new MutationObserver(touch); observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true }); } } catch (e) {} function finish() { if (done) return; done = true; clearInterval(timer); if (observer) { try { observer.disconnect(); } catch (e) {} } try { cb(); } catch (e) {} } var timer = setInterval(function () { var now = Date.now(); if (location.href !== lastUrl) { lastUrl = location.href; touch(); return; } if (now - lastChange >= QUIET_MS) return finish(); if (now - startedAt >= MAX_WAIT_MS) return finish(); }, 100); }  whenDomReady(function () { ready(function () { }); }); })();
+  } catch (error) {
+    console.error("CaraML container tag failed", error);
+  }
+})(window, "6adfc5e6ed2715abb8927d2c");
+
+(function (w, d) {
+  var configs = [{"containerTagId":"6a59fde18b010b1e1be68e7c","endpoint":"","token":"eyJjb250YWluZXJUYWdJZCI6IjZhNTlmZGUxOGIwMTBiMWUxYmU2OGU3YyIsImV4cCI6MTc5NzMzODc2Mzc5N30.56ysWYvjLWMlBxQ1k5yyfKosqguEt_ZGKfdEdtbGe9M","groups":[]}];
+  var configuredScriptUrl = "";
+  var currentScript = d.currentScript;
+  var source = currentScript && currentScript.src ? currentScript.src : w.location.href;
+  var origin = new URL(source, w.location.href).origin;
+  var endpoint = origin + '/v1/container-tag-discovery';
+  var queue = w.CaraMLContainerDiscoveryQueue = w.CaraMLContainerDiscoveryQueue || [];
+  configs.forEach(function (config) { config.endpoint = config.endpoint || endpoint; queue.push(config); });
+  if (w.__caramlContainerDiscoveryScriptRequested) { return; }
+  w.__caramlContainerDiscoveryScriptRequested = true;
+  var script = d.createElement('script');
+  script.async = true;
+  script.src = configuredScriptUrl || (origin + '/tags/caraml-container-discovery.js');
+  (d.head || d.body || d.documentElement).appendChild(script);
+}(window, document));

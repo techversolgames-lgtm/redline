@@ -1,0 +1,342 @@
+(function () {
+  var script = document.currentScript;
+  if (!script) {
+    return;
+  }
+
+  function getDataValue(datasetKey, attributeName) {
+    if (script.dataset && script.dataset[datasetKey] !== undefined) {
+      return script.dataset[datasetKey];
+    }
+
+    if (script.getAttribute) {
+      return script.getAttribute(attributeName);
+    }
+
+    return undefined;
+  }
+
+  var audienceId = getDataValue("audienceId", "data-audience-id");
+  var defaultType = getDataValue("eventType", "data-event-type") || "frontpage_load";
+  var defaultUid2 = getDataValue("uid2", "data-uid2") || "";
+  var endpointSource =
+    script.src ||
+    getDataValue("endpointBase", "data-endpoint-base") ||
+    window.location.href;
+  var endpointBase = new URL(endpointSource, window.location.href).origin;
+  var storageKey = "caraml_target_visitor_id";
+  var optimizerTestOverrideStorageKey = "caraml_optimizer_test_token";
+  var partitionedCookieProbeEnabled =
+    getDataValue(
+      "partitionedCookieProbe",
+      "data-partitioned-cookie-probe"
+    ) === "true";
+  var postEventActionsSupported = browserSupportsCookies();
+
+  function parseNumber(value) {
+    if (value === undefined || value === null || value === "") {
+      return undefined;
+    }
+
+    var numericValue = Number(value);
+    return isFinite(numericValue) ? numericValue : undefined;
+  }
+
+  function parseProductIds(value) {
+    if (!value) {
+      return undefined;
+    }
+
+    try {
+      var parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map(function (entry) {
+            return String(entry || "").trim();
+          })
+          .filter(Boolean);
+      }
+    } catch (_error) {
+      // Fall back to comma-separated values below.
+    }
+
+    var entries = String(value)
+      .split(",")
+      .map(function (entry) {
+        return entry.trim();
+      })
+      .filter(Boolean);
+
+    if (entries.length === 0) {
+      return undefined;
+    }
+
+    return entries.length === 1 ? entries[0] : entries;
+  }
+
+  function getDefaultOverrides() {
+    return {
+      productIds: parseProductIds(
+        getDataValue("productIds", "data-product-ids") ||
+          getDataValue("productId", "data-product-id")
+      ),
+      cartValue: parseNumber(getDataValue("cartValue", "data-cart-value")),
+      cartCurrency: getDataValue("cartCurrency", "data-cart-currency") || undefined,
+      orderId: getDataValue("orderId", "data-order-id") || undefined,
+      shippingCosts: parseNumber(getDataValue("shippingCosts", "data-shipping-costs")),
+    };
+  }
+
+  var defaultOverrides = getDefaultOverrides();
+
+  function getVisitorId() {
+    try {
+      var existing = window.localStorage.getItem(storageKey);
+      if (existing) {
+        return existing;
+      }
+
+      var created = window.crypto && window.crypto.randomUUID
+        ? window.crypto.randomUUID()
+        : "visitor_" + Math.random().toString(36).slice(2) + Date.now();
+
+      window.localStorage.setItem(storageKey, created);
+      return created;
+    } catch (_error) {
+      return "visitor_" + Math.random().toString(36).slice(2) + Date.now();
+    }
+  }
+
+  function getOptimizerTestOverrideToken() {
+    try {
+      return window.localStorage.getItem(optimizerTestOverrideStorageKey) || undefined;
+    } catch (_error) {
+      return undefined;
+    }
+  }
+
+  function getConnectionType() {
+    var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    return connection && connection.effectiveType ? connection.effectiveType : "";
+  }
+
+  function getScreenFingerprint() {
+    if (!window.screen) {
+      return "";
+    }
+
+    return [window.screen.width, window.screen.height, window.devicePixelRatio || 1].join("x");
+  }
+
+  function probeCookie(attributes) {
+    try {
+      var probeName = "caraml_cookie_probe";
+      var probeValue = String(Date.now());
+      var probePair = probeName + "=" + probeValue;
+
+      document.cookie = probePair + "; Max-Age=60; Path=/" + attributes;
+      var hasCookie = document.cookie.indexOf(probePair) !== -1;
+      document.cookie = probeName + "=; Max-Age=0; Path=/" + attributes;
+
+      return hasCookie;
+    } catch (_error) {
+      return false;
+    }
+  }
+
+  function browserSupportsCookies() {
+    if (navigator.cookieEnabled && probeCookie("; SameSite=Lax")) {
+      return true;
+    }
+
+    return (
+      partitionedCookieProbeEnabled &&
+      probeCookie("; SameSite=None; Secure; Partitioned")
+    );
+  }
+
+  function isNestedWindow() {
+    try {
+      return window.self !== window.top;
+    } catch (_error) {
+      return true;
+    }
+  }
+
+  function scheduleElementRemoval(element) {
+    setTimeout(function () {
+      try {
+        if (element && element.parentNode && element.parentNode.removeChild) {
+          element.parentNode.removeChild(element);
+        }
+      } catch (_error) {
+        // Cleanup is best-effort; never disturb the host page or tracking flow.
+      }
+    }, 0);
+  }
+
+  function appendPostEventActionScript(actionScript) {
+    function append() {
+      var parent =
+        document.head || document.body || document.documentElement || null;
+
+      if (!parent || !parent.appendChild) {
+        return;
+      }
+
+      parent.appendChild(actionScript);
+    }
+
+    if (document.head || document.body || document.documentElement) {
+      append();
+      return;
+    }
+
+    if (document.addEventListener) {
+      document.addEventListener("DOMContentLoaded", append, { once: true });
+      return;
+    }
+
+    setTimeout(append, 0);
+  }
+
+  function runPostEventAction(actionPath) {
+    if (
+      !postEventActionsSupported ||
+      !actionPath ||
+      !document.createElement
+    ) {
+      return;
+    }
+
+    var actionScript = document.createElement("script");
+
+    if (!("referrerPolicy" in actionScript)) {
+      return;
+    }
+
+    try {
+      actionScript.src = new URL(String(actionPath), endpointBase).href;
+    } catch (_error) {
+      return;
+    }
+
+    actionScript.async = true;
+    actionScript.referrerPolicy = "no-referrer";
+    actionScript.setAttribute("referrerpolicy", "no-referrer");
+
+    if (actionScript.addEventListener) {
+      actionScript.addEventListener("load", function () {
+        scheduleElementRemoval(actionScript);
+      });
+      actionScript.addEventListener("error", function () {
+        scheduleElementRemoval(actionScript);
+      });
+    } else {
+      setTimeout(function () {
+        scheduleElementRemoval(actionScript);
+      }, 5000);
+    }
+
+    appendPostEventActionScript(actionScript);
+  }
+
+  function getPostEventActionPaths(body) {
+    if (!body || body.status !== "accepted") {
+      return [];
+    }
+
+    if (Array.isArray(body.postEventActionPaths)) {
+      return body.postEventActionPaths;
+    }
+
+    return body.postEventActionPath ? [body.postEventActionPath] : [];
+  }
+
+  function maybeRunPostEventAction(response) {
+    if (!response || !response.ok || typeof response.clone !== "function") {
+      return;
+    }
+
+    try {
+      response
+        .clone()
+        .json()
+        .then(function (body) {
+          var actionPaths = getPostEventActionPaths(body);
+
+          for (var index = 0; index < actionPaths.length; index += 1) {
+            runPostEventAction(actionPaths[index]);
+          }
+        })
+        .catch(function () {
+          return undefined;
+        });
+    } catch (_error) {
+      // Keep tracking behavior unchanged if response inspection is unavailable.
+    }
+  }
+
+  function postEvent(payload) {
+    return fetch(endpointBase + "/v1/events", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      keepalive: true,
+      body: JSON.stringify(payload),
+    }).then(function (response) {
+      maybeRunPostEventAction(response);
+      return response;
+    });
+  }
+
+  function track(type, overrides) {
+    var overrideValues = overrides || {};
+    var eventAudienceId =
+      overrideValues.audienceId === undefined
+        ? audienceId
+        : overrideValues.audienceId;
+
+    if (!eventAudienceId) {
+      return Promise.reject(new Error("audienceId is required"));
+    }
+
+    var payload = Object.assign(
+      {
+        type: type,
+        audienceId: eventAudienceId,
+        visitorId: getVisitorId(),
+        pageUrl: window.location.href,
+        pageReferer: document.referrer || "",
+        userAgent: navigator.userAgent || "",
+        connectionType: getConnectionType(),
+        language: navigator.language || "",
+        platform: navigator.platform || "",
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+        screen: getScreenFingerprint(),
+        loadedInIframe: isNestedWindow(),
+        uid2: defaultUid2,
+        productIds: defaultOverrides.productIds,
+        cartValue: defaultOverrides.cartValue,
+        cartCurrency: defaultOverrides.cartCurrency,
+        orderId: defaultOverrides.orderId,
+        shippingCosts: defaultOverrides.shippingCosts,
+        optimizerTestOverrideToken: getOptimizerTestOverrideToken(),
+      },
+      overrideValues
+    );
+
+    return postEvent(payload);
+  }
+
+  window.CaraMLTracker = {
+    track: track,
+  };
+
+  if (getDataValue("autoTrack", "data-auto-track") !== "false" && audienceId) {
+    track(defaultType).catch(function () {
+      return undefined;
+    });
+  }
+})();
