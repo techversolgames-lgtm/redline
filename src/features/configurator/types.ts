@@ -24,6 +24,9 @@ export interface ColorChoice {
   id: string;
   label: string;
   hex: string;
+  texture?: string;
+  stripe?: string;
+  group?: string;
 }
 
 export interface StyleChoice {

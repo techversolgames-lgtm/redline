@@ -86,9 +86,10 @@ vec3 softLeatherPoint(vec3 p) {
 
   // A shallow gather in the belly. The cuff and the hem keep their made shape,
   // so the seam and the stitches cannot pull apart.
-  float belly = smoothstep(0.2, 0.4, t) * (1.0 - smoothstep(0.58, 0.78, t));
+  // At rest the surface must match the GLB sampled by the preview stitches.
+  float belly = smoothstep(0.0, 0.03, lean) * smoothstep(0.2, 0.4, t) * (1.0 - smoothstep(0.58, 0.78, t));
   float pinch = belly * smoothstep(-0.2, 0.85, facing);
-  float give = belly * smoothstep(0.2, -0.65, facing);
+  float give = belly * (1.0 - smoothstep(-0.65, 0.2, facing));
   float radiusScale = 1.0 - pinch * 0.08 + give * 0.03;
   vec2 shaped = fromSocket * radiusScale;
   float crease = sin(t * 7.0 - facing) * pinch * min(lean, 0.035) * 0.12;

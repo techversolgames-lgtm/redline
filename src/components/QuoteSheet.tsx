@@ -1,7 +1,12 @@
+import { useEffect, useState } from "react";
+import { findModel, loadCatalog, type CatalogFile } from "../config/catalog";
+import { LEATHER_MATERIALS, THREAD_MATERIALS, materialById } from "../config/materials";
+import { buildOrderQuote } from "../config/orderQuote";
 import { buildQuote, money } from "../config/pricing";
 import { choiceFor, slotAvailable, slotLabel } from "../config/colors";
 import { KNOBS, STYLES } from "../config/product";
 import { useConfigurator } from "../features/configurator/store";
+import { useOrder } from "../features/order/store";
 import { useStudio } from "../features/studio/store";
 import type { ColorSlot } from "../features/configurator/types";
 
@@ -14,7 +19,17 @@ export function QuoteSheet() {
   const quoteSent = useStudio((state) => state.quoteSent);
   const closeQuote = useStudio((state) => state.closeQuote);
   const sendQuote = useStudio((state) => state.sendQuote);
-  const quote = buildQuote(configuration);
+  const order = useOrder();
+  const [catalog, setCatalog] = useState<CatalogFile>({ makes: [], models: [] });
+  useEffect(() => {
+    loadCatalog().then(setCatalog).catch(() => setCatalog({ makes: [], models: [] }));
+  }, []);
+  const model = findModel(catalog, order.make, order.model);
+  const selected = model?.products.filter((product) => order.qty[product.sku] > 0) ?? [];
+  const orderQuote = selected.length ? buildOrderQuote(order, model?.products ?? []) : null;
+  const quote = orderQuote ?? buildQuote(configuration);
+  const leather = materialById(LEATHER_MATERIALS, order.leather);
+  const thread = materialById(THREAD_MATERIALS, order.thread);
   const style = STYLES.find((item) => item.id === configuration.style) ?? STYLES[0];
   const knob = KNOBS.find((item) => item.id === configuration.knob) ?? KNOBS[0];
   const colours = SUMMARY_SLOTS.filter((slot) => slotAvailable(configuration, slot)).map(
@@ -41,6 +56,29 @@ export function QuoteSheet() {
         </p>
 
         <dl className="mt-6 space-y-2 text-sm">
+          {orderQuote && (
+            <>
+              <div className="flex justify-between gap-4">
+                <dt className="text-stone-500">Vehicle</dt>
+                <dd className="text-right">{model ? `${order.make} ${model.label}` : "Not chosen"}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-stone-500">Leather</dt>
+                <dd className="text-right">
+                  {leather ? `${leather.group} ${leather.label}` : order.leather}
+                  {order.secondary !== "None" ? ` / ${order.secondary}` : ""}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-stone-500">Stitch</dt>
+                <dd>{thread?.label ?? order.thread}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-stone-500">Wheel side</dt>
+                <dd>{order.drive === "RHD" ? "Right" : "Left"}</dd>
+              </div>
+            </>
+          )}
           <div className="flex justify-between gap-4">
             <dt className="text-stone-500">Piece</dt>
             <dd>{configuration.product === "brake" ? "Handbrake" : "Shift boot"}</dd>
@@ -86,7 +124,10 @@ export function QuoteSheet() {
           <span className="font-serif text-4xl">{money(quote.total)}</span>
         </p>
         <p className="mt-3 text-xs leading-5 text-stone-500">
-          Sample pricing for this demo. It is not a confirmed order. Vehicle fit and thread size still need a measure of the actual lever.
+          {orderQuote
+            ? "Priced with the same material, style, shipping and tax rules as the Redline order form. This does not take payment."
+            : "Sample pricing for this demo. It is not a confirmed order."}
+          {order.comment ? ` Comment: ${order.comment}` : ""}
         </p>
 
         {quoteSent ? (

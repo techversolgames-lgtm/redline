@@ -1,10 +1,24 @@
 import { useEffect, useRef } from "react";
 import { buildQuote, money } from "../config/pricing";
 import { choiceFor, paletteFor, slotAvailable, slotLabel } from "../config/colors";
+import type { ColorChoice } from "../features/configurator/types";
 import { KNOBS, STYLES } from "../config/product";
 import { useConfigurator } from "../features/configurator/store";
 import { useStudio, type PanelTab } from "../features/studio/store";
 import type { ColorSlot, StyleId } from "../features/configurator/types";
+
+function SwatchFace({ color, className }: { color: ColorChoice; className: string }) {
+  return (
+    <span className={`relative block overflow-hidden ring-1 ring-black/10 ${className}`}>
+      {color.texture ? (
+        <img src={color.texture} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <span className="absolute inset-0" style={{ backgroundColor: color.hex }} />
+      )}
+      <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.28),transparent_46%,rgba(0,0,0,0.16))]" />
+    </span>
+  );
+}
 
 function ColorEditor({ slot }: { slot: ColorSlot }) {
   const configuration = useConfigurator((state) => state.configuration);
@@ -46,26 +60,24 @@ function ColorEditor({ slot }: { slot: ColorSlot }) {
         onClick={() => openColor(slot)}
         className="flex w-full items-center gap-4 p-3 text-left disabled:cursor-default"
       >
-        <span
-          className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl ring-1 ring-black/10"
-          style={{ backgroundColor: current.hex }}
-        >
-          <span className="absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.38),transparent_42%,rgba(0,0,0,0.16))]" />
-        </span>
+        <SwatchFace color={current} className="h-14 w-14 shrink-0 rounded-2xl" />
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] tracking-[0.22em] text-stone-400 uppercase">{slotLabel(configuration, slot)}</span>
           <span className="mt-1 block font-serif text-2xl leading-none text-[#14120f]">{current.label}</span>
+          {current.group && <span className="mt-1 block text-xs text-stone-500">{current.group}</span>}
         </span>
         <span className="font-mono text-[11px] tracking-wide text-stone-400 uppercase">{current.hex}</span>
       </button>
 
       {focused && (
         <div className="border-t border-stone-100 px-3 pt-3 pb-3">
-          <div
-            className="relative h-20 overflow-hidden rounded-xl ring-1 ring-black/10"
-            style={{ backgroundColor: current.hex }}
-          >
-            <span className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.34),transparent_38%,rgba(0,0,0,0.18))]" />
+          <div className="relative h-20 overflow-hidden rounded-xl ring-1 ring-black/10">
+            {current.texture ? (
+              <img src={current.texture} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span className="absolute inset-0" style={{ backgroundColor: current.hex }} />
+            )}
+            <span className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.22),transparent_42%,rgba(0,0,0,0.2))]" />
             <span className="absolute bottom-2 left-3 font-serif text-lg text-white mix-blend-difference">{current.label}</span>
           </div>
 
@@ -91,14 +103,10 @@ function ColorEditor({ slot }: { slot: ColorSlot }) {
                   }}
                   className={`group flex flex-col items-center gap-1 rounded-xl py-1 ${selected ? "" : "hover:bg-[#f7f4ef]"}`}
                 >
-                  <span
-                    className={`relative h-9 w-9 overflow-hidden rounded-full ring-1 ring-black/10 transition ${
-                      selected ? "scale-110 ring-2 ring-[#14120f] ring-offset-2" : ""
-                    }`}
-                    style={{ backgroundColor: color.hex }}
-                  >
-                    <span className="absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.4),transparent_45%,rgba(0,0,0,0.12))]" />
-                  </span>
+                  <SwatchFace
+                    color={color}
+                    className={`h-9 w-9 rounded-full transition ${selected ? "scale-110 ring-2 ring-[#14120f] ring-offset-2" : ""}`}
+                  />
                 </button>
               );
             })}
@@ -106,7 +114,8 @@ function ColorEditor({ slot }: { slot: ColorSlot }) {
 
           <label className={`mt-3 flex items-center gap-3 rounded-xl bg-[#f7f4ef] p-2 ${lockPaint ? "pointer-events-none opacity-50" : ""}`}>
             <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-black/10" style={{ backgroundColor: current.hex }}>
-              <span className="absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.38),transparent_42%,rgba(0,0,0,0.16))]" />
+              {current.texture && <img src={current.texture} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+              <span className="absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.28),transparent_42%,rgba(0,0,0,0.16))]" />
               <input
                 type="color"
                 aria-label={`Any colour for ${slotLabel(configuration, slot)}`}
@@ -143,6 +152,8 @@ export function ConfiguratorPanel() {
   const panelTab = useStudio((state) => state.panelTab);
   const setPanelTab = useStudio((state) => state.setPanelTab);
   const quote = buildQuote(configuration);
+  const setView = useStudio((state) => state.setView);
+  const skipTour = useStudio((state) => state.skipTour);
 
   const style = STYLES.find((item) => item.id === configuration.style) ?? STYLES[0];
   const knob = KNOBS.find((item) => item.id === configuration.knob) ?? KNOBS[0];
@@ -193,6 +204,16 @@ export function ConfiguratorPanel() {
             <p className="text-[11px] tracking-[0.28em] uppercase"><span className="text-[#cc1a1a]">Redline</span>Goods</p>
             <p className="mt-1 text-[11px] tracking-[0.16em] text-stone-500 uppercase">Factory fit. Custom look.</p>
             <h1 className="mt-3 font-serif text-3xl leading-none text-[#14120f]">{brake ? "Handbrake" : "Shift boot"}</h1>
+            <button
+              type="button"
+              onClick={() => {
+                if (phase === "tour") skipTour();
+                setView("order");
+              }}
+              className="mt-2 text-xs text-stone-500 underline-offset-2 hover:underline"
+            >
+              Order form
+            </button>
           </div>
           <p className="font-serif text-2xl leading-none text-[#cc1a1a]">{money(quote.total)}</p>
         </div>

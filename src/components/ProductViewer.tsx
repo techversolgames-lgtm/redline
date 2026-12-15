@@ -12,6 +12,10 @@ import { useStudio } from "../features/studio/store";
 import { Tutorial } from "./Tutorial";
 import type { KnobId } from "../features/configurator/types";
 import { applyConfiguration } from "../three/applyConfiguration";
+import { grayOutKnob } from "../three/grayKnob";
+import { applyHandbrakePatterns } from "../three/specialPatterns";
+import { applyBootPatterns } from "../three/bootPatterns";
+import { useOrder } from "../features/order/store";
 import { mountHandbrake, raiseHandbrake } from "../three/handbrakeLeather";
 import { gearOffset, GEARS, mountSoftBoot, type BootRig } from "../three/softLeather";
 import { swapKnob } from "../three/swapKnob";
@@ -54,7 +58,7 @@ function prepareMeshes(root: Object3D) {
   });
 }
 
-function BootModel() {
+function BootModel({ plain }: { plain: boolean }) {
   const bootGltfs = useGLTF([...STYLE_URLS]);
   const knobGltfs = useGLTF([...KNOB_URLS]);
   const boots = Array.isArray(bootGltfs) ? bootGltfs : [bootGltfs];
@@ -78,7 +82,7 @@ function BootModel() {
     return { ...mounted, knobSources };
   }, [boots[0].scene, boots[1].scene, boots[2].scene, boots[3].scene, boots[4].scene, boots[5].scene, knobs[0].scene, knobs[1].scene, knobs[2].scene]);
 
-  return <Boot rig={rig} />;
+  return <Boot rig={rig} plain={plain} />;
 }
 
 function HandbrakeModel({ lever }: { lever: "down" | "up" }) {
@@ -113,6 +117,7 @@ function HandbrakeModel({ lever }: { lever: "down" | "up" }) {
 
   useLayoutEffect(() => {
     applyConfiguration(rig.scene, configuration, preview);
+    applyHandbrakePatterns(rig.scene, useOrder.getState());
     rig.scene.visible = configuration.product === "brake";
   }, [rig, configuration, preview]);
 
@@ -157,7 +162,7 @@ function IdleTurn({ children, playing }: { children: ReactNode; playing: boolean
   return <group ref={group}>{children}</group>;
 }
 
-function Studio() {
+export function Studio() {
   const { gl, scene } = useThree();
   useLayoutEffect(() => {
     const pmrem = new PMREMGenerator(gl);
@@ -185,9 +190,9 @@ function hitSlot(event: ThreeEvent<MouseEvent>, knob: KnobId) {
   return slotForHit(mesh.name, material?.name, knob);
 }
 
-function Boot({ rig }: { rig: SceneRig }) {
+function Boot({ rig, plain }: { rig: SceneRig; plain: boolean }) {
   const configuration = useConfigurator((state) => state.configuration);
-  const preview = useConfigurator((state) => state.preview);
+  const colorPreview = useConfigurator((state) => state.preview);
   const gear = useConfigurator((state) => state.gear);
   const openColor = useConfigurator((state) => state.openColor);
   const pose = useRef({ x: 0, z: 0 });
@@ -202,11 +207,15 @@ function Boot({ rig }: { rig: SceneRig }) {
       socket.userData.knobId = configuration.knob;
     }
     rig.scene.visible = configuration.product !== "brake";
-    applyConfiguration(rig.scene, configuration, preview);
-  }, [rig, configuration, preview]);
+    applyConfiguration(rig.scene, configuration, colorPreview);
+    if (plain) {
+      grayOutKnob(rig.scene);
+      return applyBootPatterns(rig.scene, useOrder.getState());
+    }
+  }, [rig, configuration, colorPreview, plain]);
 
   useFrame((_, delta) => {
-    const target = gearOffset(gear);
+    const target = plain ? { x: 0, z: 0 } : gearOffset(gear);
     const follow = 1 - Math.exp(-Math.min(delta, 0.05) * 7);
     pose.current.x += (target.x - pose.current.x) * follow;
     pose.current.z += (target.z - pose.current.z) * follow;
@@ -217,6 +226,8 @@ function Boot({ rig }: { rig: SceneRig }) {
     const slot = hitSlot(event, configuration.knob);
     document.body.style.cursor = slot ? "pointer" : "auto";
   };
+
+  if (plain) return <primitive object={rig.scene} />;
 
   return (
     <primitive
@@ -284,7 +295,7 @@ function LoadingLabel() {
   );
 }
 
-export function ProductViewer() {
+export function ProductViewer({ plain = false }: { plain?: boolean }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const gear = useConfigurator((state) => state.gear);
   const setGear = useConfigurator((state) => state.setGear);
@@ -323,20 +334,24 @@ export function ProductViewer() {
   }, [gear]);
 
   return (
-    <div className="relative h-full min-h-[420px] overflow-hidden bg-[#d7d4cf]">
+    <div className={`relative h-full min-h-[420px] overflow-hidden ${plain ? "bg-[#eceae6]" : "bg-[#d7d4cf]"}`}>
       <Canvas
         shadows
         camera={{ position: [...CAMERA.position], fov: 32, near: 0.01, far: 20 }}
         gl={{ antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.12 }}
       >
-        <color attach="background" args={["#d7d4cf"]} />
+        <color attach="background" args={[plain ? "#eceae6" : "#d7d4cf"]} />
         <Studio />
         <Suspense fallback={null}>
-            <IdleTurn playing={orbiting}>
+            <IdleTurn playing={plain ? false : orbiting}>
               <Bounds fit clip margin={1.25}>
-                <BootModel />
+                {plain ? (
+                  product === "brake" ? <HandbrakeModel lever="down" /> : <BootModel plain />
+                ) : (
+                  <BootModel plain={false} />
+                )}
               </Bounds>
-              <HandbrakeModel lever={lever} />
+              {!plain && <HandbrakeModel lever={lever} />}
             </IdleTurn>
         </Suspense>
         <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={2} blur={2.4} far={1} />
@@ -352,7 +367,7 @@ export function ProductViewer() {
         <CameraGlide goal={goal} controls={controls} />
       </Canvas>
       <LoadingLabel />
-      <div className={`absolute top-4 left-4 z-10 flex flex-col gap-3 ${product === "brake" ? "hidden" : ""} ${phase === "tour" && step !== "knob" ? "pointer-events-none opacity-40" : ""} ${phase === "tour" && step === "knob" ? "rounded-full ring-2 ring-[#14120f] ring-offset-4" : ""}`}>
+      {plain ? null : <div className={`absolute top-4 left-4 z-10 flex flex-col gap-3 ${product === "brake" ? "hidden" : ""} ${phase === "tour" && step !== "knob" ? "pointer-events-none opacity-40" : ""} ${phase === "tour" && step === "knob" ? "rounded-full ring-2 ring-[#14120f] ring-offset-4" : ""}`}>
         {KNOBS.map((item) => {
           const selected = item.id === knob;
           return (
@@ -372,8 +387,8 @@ export function ProductViewer() {
             </button>
           );
         })}
-      </div>
-      <div className={`absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-white/90 p-1 shadow-sm ${product === "brake" ? "" : "hidden"}`}>
+      </div>}
+      {!plain && <div className={`absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-white/90 p-1 shadow-sm ${product === "brake" ? "" : "hidden"}`}>
         {(["down", "up"] as const).map((item) => {
           const selected = item === lever;
           return (
@@ -390,8 +405,8 @@ export function ProductViewer() {
             </button>
           );
         })}
-      </div>
-      <div className={`absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-white/90 p-1 shadow-sm ${product === "brake" ? "hidden" : ""} ${phase === "tour" && step !== "gear" ? "pointer-events-none opacity-40" : ""} ${phase === "tour" && step === "gear" ? "ring-2 ring-[#14120f] ring-offset-4" : ""}`}>
+      </div>}
+      {!plain && <div className={`absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-white/90 p-1 shadow-sm ${product === "brake" ? "hidden" : ""} ${phase === "tour" && step !== "gear" ? "pointer-events-none opacity-40" : ""} ${phase === "tour" && step === "gear" ? "ring-2 ring-[#14120f] ring-offset-4" : ""}`}>
         {GEARS.map((item) => {
           const selected = item.id === gear;
           return (
@@ -409,8 +424,8 @@ export function ProductViewer() {
             </button>
           );
         })}
-      </div>
-      <div className="absolute bottom-16 left-4 z-10 flex gap-1 rounded-full bg-[#14120f] p-1 text-[#f4efe4] shadow-sm">
+      </div>}
+      {!plain && <div className="absolute bottom-16 left-4 z-10 flex gap-1 rounded-full bg-[#14120f] p-1 text-[#f4efe4] shadow-sm">
         {(product === "brake" ? BRAKE_VIEWS : VIEWS).map((view) => (
           <button
             key={view.id}
@@ -437,13 +452,13 @@ export function ProductViewer() {
           {orbiting ? <Pause size={12} /> : <Play size={12} />}
           {orbiting ? "Pause" : "Start"}
         </button>
-      </div>
-      {gearCallout && (
+      </div>}
+      {!plain && gearCallout && (
         <p className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-serif text-7xl text-[#cc1a1a]">
           {gearCallout}
         </p>
       )}
-      <button
+      {!plain && <button
         type="button"
         className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-stone-800 shadow-sm"
         onClick={() => {
@@ -454,7 +469,7 @@ export function ProductViewer() {
       >
         <RotateCcw size={16} />
         Reset view
-      </button>
+      </button>}
       {phase === "tour" && <Tutorial />}
     </div>
   );

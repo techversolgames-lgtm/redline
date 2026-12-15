@@ -46,6 +46,7 @@ interface StudioState {
   quoteOpen: boolean;
   quoteSent: boolean;
   panelTab: PanelTab;
+  view: "order" | "studio";
   finishLoading: () => void;
   submitLead: (lead: Omit<Lead, "quoteId">) => void;
   advanceTour: () => void;
@@ -54,6 +55,7 @@ interface StudioState {
   closeQuote: () => void;
   sendQuote: () => void;
   setPanelTab: (tab: PanelTab) => void;
+  setView: (view: "order" | "studio") => void;
 }
 
 export const useStudio = create<StudioState>((set, get) => ({
@@ -63,6 +65,7 @@ export const useStudio = create<StudioState>((set, get) => ({
   quoteOpen: false,
   quoteSent: false,
   panelTab: "style",
+  view: "order",
   finishLoading: () => {
     if (get().phase !== "loading") return;
     const lead = readLead();
@@ -94,4 +97,5 @@ export const useStudio = create<StudioState>((set, get) => ({
   closeQuote: () => set({ quoteOpen: false }),
   sendQuote: () => set({ quoteSent: true }),
   setPanelTab: (panelTab) => set({ panelTab }),
+  setView: (view) => set({ view }),
 }));

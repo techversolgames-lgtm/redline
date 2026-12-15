@@ -49,7 +49,13 @@ export interface Quote {
 }
 
 export function money(amount: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
+  const cents = Math.round(Math.abs(amount) * 100) % 100 !== 0;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: cents ? 2 : 0,
+    maximumFractionDigits: cents ? 2 : 0,
+  }).format(amount);
 }
 
 export function buildQuote(configuration: Configuration): Quote {

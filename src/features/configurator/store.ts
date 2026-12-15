@@ -11,6 +11,7 @@ interface ConfiguratorState {
   setStyle: (style: StyleId) => void;
   setKnob: (knob: KnobId) => void;
   setProduct: (product: ProductId) => void;
+  patch: (partial: Partial<Configuration>) => void;
   setColor: (slot: ColorSlot, value: string) => void;
   openColor: (slot: ColorSlot) => void;
   closeColor: () => void;
@@ -32,6 +33,11 @@ export const useConfigurator = create<ConfiguratorState>((set) => ({
     set((state) => ({ configuration: { ...state.configuration, knob }, revision: state.revision + 1 })),
   setProduct: (product) =>
     set((state) => ({ configuration: { ...state.configuration, product }, preview: null })),
+  patch: (partial) =>
+    set((state) => ({
+      configuration: { ...state.configuration, ...partial },
+      revision: state.revision + 1,
+    })),
   setColor: (slot, value) =>
     set((state) => ({
       configuration: { ...state.configuration, [COLOR_FIELDS[slot]]: value },

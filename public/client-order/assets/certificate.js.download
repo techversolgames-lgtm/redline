@@ -1,0 +1,132 @@
+function openshopperapproved(e) {
+    var nonwin = (navigator.appName!='Microsoft Internet Explorer') ? 'yes' : 'no';
+    var h = screen.availHeight-90;
+    var w = 940;
+    if (window.innerWidth < 1400) {
+        w = 620
+    }
+    window.open(this.href,'shopperapproved','location='+nonwin+',scrollbars=yes,width='+w+',height='+h+',menubar=no,toolbar=no');
+    if (e.stopPropagation) e.stopPropagation();
+    return false;
+}
+
+(function() {
+
+     var seals = document.getElementsByClassName('shopperlink');
+     for (var i=0, end=seals.length; i<end; i++) {
+        seals[i].onclick = openshopperapproved;    
+     }
+    
+})();
+
+/*
+ * Milestone award names (ReviewBadgesAwardA11y).
+ *
+ * For each award image (src /award/images/{siteId}-{shape}{colour}.png|jpg on a Shopper
+ * Approved host) whose text is one we pasted, or empty when the image is its link's only
+ * content, fetch the award's .alt answer and set the image's alt and lang from it. The
+ * answer is empty unless the flag is on for that site, so other sites see no change; an
+ * empty answer, an error or a failed fetch changes nothing. Seal images, text a merchant
+ * wrote, and images that failed to load are left alone. Only alt and lang are assigned;
+ * onclick is never touched.
+ */
+(function () {
+    var MAX_LENGTH = 500;
+    /* Same names the .alt route accepts (AwardAltTextService::routePattern()); AwardA11yFlagTest checks they match. */
+    var AWARD_PATH = /^\/award\/images\/([1-9][0-9]{0,9}-(?:small|med|large|sm-bottom-medal-red|sm-bottom-medal-black|sm-bottom-medal-blue|sm-top-medal-red|sm-top-medal-black|sm-top-medal-blue|bottom-medal-red|bottom-medal-black|bottom-medal-blue|top-medal-red|top-medal-black|top-medal-blue))\.(?:png|jpg)$/;
+    var LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
+    var OUR_NAMES = [
+        'Shopper Award',
+        '5 Star Excellence award from Shopper Approved for collecting at least 100 5 star reviews',
+        '5-Star Ratings award from Shopper Approved'
+    ];
+
+    if (typeof window.fetch !== 'function' || typeof window.URL !== 'function') return;
+
+    function scriptHost() {
+        var script = document.currentScript;
+        if (!script || !script.src) {
+            var scripts = document.getElementsByTagName('script');
+            for (var i = scripts.length - 1; i >= 0; i--) {
+                if (/\/seals\/certificate\.js(?:[?#]|$)/.test(scripts[i].src || '')) {
+                    script = scripts[i];
+                    break;
+                }
+            }
+        }
+        try {
+            return script && script.src ? new URL(script.src, document.baseURI).hostname : '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    var ourHost = scriptHost();
+
+    function isOurHost(hostname) {
+        return hostname === ourHost || /(^|\.)shopperapproved\.com$/i.test(hostname);
+    }
+
+    function onlyContentOfLink(img) {
+        var link = img.parentNode;
+        if (!link || String(link.nodeName).toLowerCase() !== 'a') return false;
+        return link.getElementsByTagName('img').length === 1 && String(link.textContent || '').replace(/\s+/g, '') === '';
+    }
+
+    function isOurText(img) {
+        var alt = img.getAttribute('alt');
+        if (alt === null) return false;
+        if (alt === '') return onlyContentOfLink(img);
+        for (var i = 0; i < OUR_NAMES.length; i++) {
+            if (alt === OUR_NAMES[i]) return true;
+        }
+        return false;
+    }
+
+    function altUrlFor(img) {
+        var url;
+        try {
+            url = new URL(img.getAttribute('src') || '', document.baseURI);
+        } catch (e) {
+            return null;
+        }
+        var match = AWARD_PATH.exec(url.pathname);
+        if (!match || !isOurHost(url.hostname)) return null;
+        return url.protocol + '//' + url.host + '/award/images/' + match[1] + '.alt';
+    }
+
+    function apply(img, altUrl) {
+        window.fetch(altUrl, { credentials: 'omit' })
+            .then(function (response) {
+                if (response.status !== 200) return null;
+                var header = String(response.headers.get('Content-Language') || '').trim();
+                return response.text().then(function (text) {
+                    return { text: text, language: LANGUAGE_TAG.test(header) ? header : '' };
+                });
+            })
+            .then(function (result) {
+                if (!result) return;
+                var text = String(result.text || '').trim();
+                if (!text || !isOurText(img)) return;
+                img.alt = text.slice(0, MAX_LENGTH);
+                if (result.language) img.lang = result.language;
+            })
+            ['catch'](function () {});
+    }
+
+    var images = document.getElementsByTagName('img');
+    for (var i = 0; i < images.length; i++) {
+        (function (img) {
+            var altUrl = altUrlFor(img);
+            if (!altUrl || !isOurText(img)) return;
+            if (img.complete) {
+                if (img.naturalWidth > 0) apply(img, altUrl);
+                return;
+            }
+            img.addEventListener('load', function onLoad() {
+                img.removeEventListener('load', onLoad);
+                if (img.naturalWidth > 0) apply(img, altUrl);
+            });
+        })(images[i]);
+    }
+})();

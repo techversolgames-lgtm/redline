@@ -1,52 +1,64 @@
 import type { Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D } from "three";
 import { STYLES } from "../config/product";
 import { COLOR_FIELDS, choiceFor } from "../config/colors";
-import type { ColorSlot, Configuration } from "../features/configurator/types";
+import type { ColorChoice, ColorSlot, Configuration } from "../features/configurator/types";
+import { swatchTexture } from "./swatchTextures";
 
-function paint(material: MeshStandardMaterial, hex: string, finish: "leather" | "thread" | "color") {
-  material.color.set(hex);
-  if (finish === "color") return;
+function paint(material: MeshStandardMaterial, choice: ColorChoice, finish: "leather" | "thread" | "color") {
+  const textured = finish === "leather" && Boolean(choice.texture);
+  material.color.set(textured ? "#ffffff" : choice.hex);
+  if (finish === "leather") material.map = textured ? swatchTexture(choice.texture!) : null;
+  if (finish === "thread") {
+    material.map = null;
+    material.emissive?.set("#000000");
+    material.emissiveMap = null;
+  }
+  if (finish === "color") {
+    material.needsUpdate = true;
+    return;
+  }
   material.metalness = 0;
   material.metalnessMap = null;
-  material.envMapIntensity = finish === "leather" ? 0.28 : 0.12;
-  material.roughness = finish === "leather" ? 0.42 : 0.38;
+  material.envMapIntensity = finish === "leather" ? 0.22 : 0.12;
+  material.roughness = textured ? 0.82 : finish === "leather" ? 0.42 : 0.38;
   const physical = material as MeshPhysicalMaterial;
-  if (finish === "leather" && physical.sheen !== undefined) {
-    physical.sheen = 0.12;
+  if (physical.sheen !== undefined) {
+    physical.sheen = textured ? 0.05 : finish === "leather" ? 0.12 : 0;
     physical.sheenRoughness = 0.65;
     physical.sheenColor.set("#ffffff");
-    physical.clearcoat = 0.04;
+    physical.clearcoat = textured ? 0 : finish === "leather" ? 0.04 : 0;
   }
+  material.needsUpdate = true;
 }
 
-function tint(mesh: Mesh, hex: string, finish: "leather" | "thread" | "color") {
+function tint(mesh: Mesh, choice: ColorChoice, finish: "leather" | "thread" | "color") {
   const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-  for (const material of materials) paint(material as MeshStandardMaterial, hex, finish);
+  for (const material of materials) paint(material as MeshStandardMaterial, choice, finish);
 }
 
-function tintMaterial(root: Object3D, materialName: string, hex: string) {
+function tintMaterial(root: Object3D, materialName: string, choice: ColorChoice) {
   root.traverse((object) => {
     const mesh = object as Mesh;
     if (!mesh.isMesh) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const material of materials) {
       const standard = material as MeshStandardMaterial;
-      if (material.name === materialName && standard.color) paint(standard, hex, "color");
+      if (material.name === materialName && standard.color) paint(standard, choice, "color");
     }
   });
 }
-function tintNamed(root: Object3D, name: string, hex: string, finish: "leather" | "thread" | "color") {
+function tintNamed(root: Object3D, name: string, choice: ColorChoice, finish: "leather" | "thread" | "color") {
   root.traverse((object) => {
     const mesh = object as Mesh;
-    if (mesh.isMesh && mesh.name === name) tint(mesh, hex, finish);
+    if (mesh.isMesh && mesh.name === name) tint(mesh, choice, finish);
   });
 }
 
 function tone(configuration: Configuration, slot: ColorSlot, preview: { slot: ColorSlot; value: string } | null) {
   if (preview?.slot === slot) {
-    return choiceFor({ ...configuration, [COLOR_FIELDS[slot]]: preview.value }, slot).hex;
+    return choiceFor({ ...configuration, [COLOR_FIELDS[slot]]: preview.value }, slot);
   }
-  return choiceFor(configuration, slot).hex;
+  return choiceFor(configuration, slot);
 }
 
 export function applyConfiguration(
@@ -87,7 +99,7 @@ export function applyConfiguration(
     tintNamed(group, "Trim", tone(configuration, "trim", preview), "color");
   });
 
-  const knobColors: Record<string, [string, string][]> = {
+  const knobColors: Record<string, [string, ColorChoice][]> = {
     ivory: [
       ["Knob_Body", ivoryGrip],
       ["Knob_Markings", ivoryPattern],
@@ -106,8 +118,8 @@ export function applyConfiguration(
 
   root.traverse((object) => {
     if (object.name !== "GearKnob") return;
-    for (const [materialName, hex] of knobColors[configuration.knob]) {
-      tintMaterial(object, materialName, hex);
+    for (const [materialName, choice] of knobColors[configuration.knob]) {
+      tintMaterial(object, materialName, choice);
     }
   });
 }

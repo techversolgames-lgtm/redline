@@ -114,11 +114,11 @@ export const DEFAULT_CONFIGURATION: Configuration = {
   metalId: "silver",
   buttonId: "black",
   trimId: "black",
-  primaryId: "black",
-  secondaryId: "tan",
-  threadId: "ivory",
-  threadAccentId: "black",
-  accentId: "yellow",
+  primaryId: "Black",
+  secondaryId: "Tan",
+  threadId: "Red",
+  threadAccentId: "Black",
+  accentId: "Red",
 };
 
 export function colorById(colors: ColorChoice[], id: string): ColorChoice {

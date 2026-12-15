@@ -1,4 +1,5 @@
-import { LEATHER_COLORS, THREAD_COLORS, resolveColor } from "./product";
+import { LEATHER_COLORS } from "./product";
+import { LEATHER_MATERIALS, THREAD_MATERIALS, resolveListedColor } from "./materials";
 import type { ColorChoice, ColorSlot, Configuration, KnobId } from "../features/configurator/types";
 
 export const COLOR_FIELDS = {
@@ -36,12 +37,16 @@ const THREAD_MESHES: Record<string, ColorSlot> = {
   Thread_On_Accent: "threadAccent",
 };
 
+const MATERIAL_SLOTS = new Set<ColorSlot>(["primary", "secondary", "accent"]);
+
 export function paletteFor(slot: ColorSlot): ColorChoice[] {
-  return slot === "thread" || slot === "threadAccent" ? THREAD_COLORS : LEATHER_COLORS;
+  if (slot === "thread" || slot === "threadAccent") return THREAD_MATERIALS;
+  if (MATERIAL_SLOTS.has(slot)) return LEATHER_MATERIALS;
+  return LEATHER_COLORS;
 }
 
 export function choiceFor(configuration: Configuration, slot: ColorSlot): ColorChoice {
-  return resolveColor(paletteFor(slot), configuration[COLOR_FIELDS[slot]]);
+  return resolveListedColor(paletteFor(slot), configuration[COLOR_FIELDS[slot]]);
 }
 
 export function slotAvailable(configuration: Configuration, slot: ColorSlot): boolean {

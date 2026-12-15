@@ -1,0 +1,738 @@
+{
+  "leathers": [
+    {
+      "id": "Black",
+      "label": "Black",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Black.webp",
+      "stripe": "/clrchart/STRIPEBlack.webp",
+      "hex": "#27262c"
+    },
+    {
+      "id": "Beige",
+      "label": "Beige",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Beige.webp",
+      "stripe": "/clrchart/STRIPEBeige.webp",
+      "hex": "#d9aa7d"
+    },
+    {
+      "id": "Burgundy",
+      "label": "Burgundy",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Burgundy.webp",
+      "stripe": "/clrchart/STRIPEBurgundy.webp",
+      "hex": "#703134"
+    },
+    {
+      "id": "Camel",
+      "label": "Camel",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Camel.webp",
+      "stripe": "/clrchart/STRIPECamel.webp",
+      "hex": "#9f6237"
+    },
+    {
+      "id": "Charcoal",
+      "label": "Charcoal",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Charcoal.webp",
+      "stripe": "/clrchart/STRIPECharcoal.webp",
+      "hex": "#393535"
+    },
+    {
+      "id": "Cognac",
+      "label": "Cognac",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Cognac.webp",
+      "stripe": "/clrchart/STRIPECognac.webp",
+      "hex": "#995444"
+    },
+    {
+      "id": "Cream",
+      "label": "Cream",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Cream.webp",
+      "stripe": "/clrchart/STRIPECream.webp",
+      "hex": "#eccda6"
+    },
+    {
+      "id": "Dark green",
+      "label": "Dark green",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Darkgreen.webp",
+      "stripe": "/clrchart/STRIPEDarkgreen.webp",
+      "hex": "#2f3130"
+    },
+    {
+      "id": "Dark blue",
+      "label": "Dark blue",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Darkblue.webp",
+      "stripe": "/clrchart/STRIPEDarkblue.webp",
+      "hex": "#282e4a"
+    },
+    {
+      "id": "Dark red",
+      "label": "Dark red",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Darkred.webp",
+      "stripe": "/clrchart/STRIPEDarkred.webp",
+      "hex": "#7c2b32"
+    },
+    {
+      "id": "Hazelnut",
+      "label": "Hazelnut",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Hazelnut.webp",
+      "stripe": "/clrchart/STRIPEHazelnut.webp",
+      "hex": "#c77d53"
+    },
+    {
+      "id": "Light gray",
+      "label": "Light gray",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Lightgray.webp",
+      "stripe": "/clrchart/STRIPELightgray.webp",
+      "hex": "#abaaa6"
+    },
+    {
+      "id": "Lime green",
+      "label": "Lime green",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Limegreen.webp",
+      "stripe": "/clrchart/STRIPELimegreen.webp",
+      "hex": "#6aa232"
+    },
+    {
+      "id": "Medium blue",
+      "label": "Medium blue",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Mediumblue.webp",
+      "stripe": "/clrchart/STRIPEMediumblue.webp",
+      "hex": "#1f4b97"
+    },
+    {
+      "id": "Medium gray",
+      "label": "Medium gray",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Mediumgray.webp",
+      "stripe": "/clrchart/STRIPEMediumgray.webp",
+      "hex": "#727269"
+    },
+    {
+      "id": "Millenium yellow",
+      "label": "Millenium yellow",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Milleniumyellow.webp",
+      "stripe": "/clrchart/STRIPEMilleniumyellow.webp",
+      "hex": "#eb9c04"
+    },
+    {
+      "id": "Orange",
+      "label": "Orange",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Orange.webp",
+      "stripe": "/clrchart/STRIPEOrange.webp",
+      "hex": "#fb7f08"
+    },
+    {
+      "id": "Oyster",
+      "label": "Oyster",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Oyster.webp",
+      "stripe": "/clrchart/STRIPEOyster.webp",
+      "hex": "#d6bc9f"
+    },
+    {
+      "id": "Pink",
+      "label": "Pink",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Pink.webp",
+      "stripe": "/clrchart/STRIPEPink.webp",
+      "hex": "#f9a9e2"
+    },
+    {
+      "id": "Purple",
+      "label": "Purple",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Purple.webp",
+      "stripe": "/clrchart/STRIPEPurple.webp",
+      "hex": "#773988"
+    },
+    {
+      "id": "Red",
+      "label": "Red",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Red.webp",
+      "stripe": "/clrchart/STRIPERed.webp",
+      "hex": "#992028"
+    },
+    {
+      "id": "Saddle",
+      "label": "Saddle",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Saddle.webp",
+      "stripe": "/clrchart/STRIPESaddle.webp",
+      "hex": "#3e2d31"
+    },
+    {
+      "id": "Sierra",
+      "label": "Sierra",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Sierra.webp",
+      "stripe": "/clrchart/STRIPESierra.webp",
+      "hex": "#c18e5f"
+    },
+    {
+      "id": "Stone",
+      "label": "Stone",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Stone.webp",
+      "stripe": "/clrchart/STRIPEStone.webp",
+      "hex": "#ab998e"
+    },
+    {
+      "id": "Tan",
+      "label": "Tan",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Tan.webp",
+      "stripe": "/clrchart/STRIPETan.webp",
+      "hex": "#c17f33"
+    },
+    {
+      "id": "Taupe",
+      "label": "Taupe",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Taupe.webp",
+      "stripe": "/clrchart/STRIPETaupe.webp",
+      "hex": "#9b775f"
+    },
+    {
+      "id": "Violety blue",
+      "label": "Violety blue",
+      "group": "Solid leather",
+      "swatch": "/clrchart/Violetyblue.webp",
+      "stripe": "/clrchart/STRIPEVioletyblue.webp",
+      "hex": "#1c345b"
+    },
+    {
+      "id": "White",
+      "label": "White",
+      "group": "Solid leather",
+      "swatch": "/clrchart/White.webp",
+      "stripe": "/clrchart/STRIPEWhite.webp",
+      "hex": "#e2dbcc"
+    },
+    {
+      "id": "Black PRF",
+      "label": "Black",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/BlackPRF.webp",
+      "stripe": "/clrchart/STRIPEBlackPRF.webp",
+      "hex": "#29282e"
+    },
+    {
+      "id": "Camel PRF",
+      "label": "Camel",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/CamelPRF.webp",
+      "stripe": "/clrchart/STRIPECamelPRF.webp",
+      "hex": "#9c6038"
+    },
+    {
+      "id": "Charcoal PRF",
+      "label": "Charcoal",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/CharcoalPRF.webp",
+      "stripe": "/clrchart/STRIPECharcoalPRF.webp",
+      "hex": "#3a3635"
+    },
+    {
+      "id": "Dark blue PRF",
+      "label": "Dark blue",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/DarkbluePRF.webp",
+      "stripe": "/clrchart/STRIPEDarkbluePRF.webp",
+      "hex": "#292f4a"
+    },
+    {
+      "id": "Hazelnut PRF",
+      "label": "Hazelnut",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/HazelnutPRF.webp",
+      "stripe": "/clrchart/STRIPEHazelnutPRF.webp",
+      "hex": "#8a492d"
+    },
+    {
+      "id": "Light gray PRF",
+      "label": "Light gray",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/LightgrayPRF.webp",
+      "stripe": "/clrchart/STRIPELightgrayPRF.webp",
+      "hex": "#abaaa6"
+    },
+    {
+      "id": "Medium gray PRF",
+      "label": "Medium gray",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/MediumgrayPRF.webp",
+      "stripe": "/clrchart/STRIPEMediumgrayPRF.webp",
+      "hex": "#717269"
+    },
+    {
+      "id": "Millenium PRF",
+      "label": "Millenium yellow",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/MilleniumPRF.webp",
+      "stripe": "/clrchart/STRIPEMilleniumPRF.webp",
+      "hex": "#eda314"
+    },
+    {
+      "id": "Red PRF",
+      "label": "Red",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/RedPRF.webp",
+      "stripe": "/clrchart/STRIPERedPRF.webp",
+      "hex": "#99232a"
+    },
+    {
+      "id": "Sierra PRF",
+      "label": "Sierra",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/SierraPRF.webp",
+      "stripe": "/clrchart/STRIPESierraPRF.webp",
+      "hex": "#c18f60"
+    },
+    {
+      "id": "Tan PRF",
+      "label": "Tan",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/TanPRF.webp",
+      "stripe": "/clrchart/STRIPETanPRF.webp",
+      "hex": "#c38339"
+    },
+    {
+      "id": "Violety blue PRF",
+      "label": "Violety blue",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/VioletybluePRF.webp",
+      "stripe": "/clrchart/STRIPEVioletybluePRF.webp",
+      "hex": "#1e345a"
+    },
+    {
+      "id": "White PRF",
+      "label": "White",
+      "group": "Perforated leather",
+      "swatch": "/clrchart/WhitePRF.webp",
+      "stripe": "/clrchart/STRIPEWhitePRF.webp",
+      "hex": "#e6dfd2"
+    },
+    {
+      "id": "Black NAPPA",
+      "label": "Black",
+      "group": "Nappa leather",
+      "swatch": "/clrchart/BlackNAPPA.webp",
+      "stripe": "/clrchart/STRIPEBlackNAPPA.webp",
+      "hex": "#2c2a31"
+    },
+    {
+      "id": "Black NAPPA PRF",
+      "label": "Black perforated",
+      "group": "Nappa leather",
+      "swatch": "/clrchart/BlackNAPPAPRF.webp",
+      "stripe": "/clrchart/STRIPEBlackNAPPAPRF.webp",
+      "hex": "#2f2e34"
+    },
+    {
+      "id": "Grabber blue NAPPA",
+      "label": "Grabber blue",
+      "group": "Nappa leather",
+      "swatch": "/clrchart/GrabberblueNAPPA.webp",
+      "stripe": "/clrchart/STRIPEGrabberblueNAPPA.webp",
+      "hex": "#046ed0"
+    },
+    {
+      "id": "ALC 9040",
+      "label": "Black (9040)",
+      "group": "Alcantara",
+      "swatch": "/clrchart/ALC9040.webp",
+      "stripe": "/clrchart/STRIPEALC9040.webp",
+      "hex": "#16141a"
+    },
+    {
+      "id": "ALC 9002",
+      "label": "Dark charcoal (9002)",
+      "group": "Alcantara",
+      "swatch": "/clrchart/ALC9002.webp",
+      "stripe": "/clrchart/STRIPEALC9002.webp",
+      "hex": "#2c2c31"
+    },
+    {
+      "id": "ALC 9052",
+      "label": "Charcoal (9052)",
+      "group": "Alcantara",
+      "swatch": "/clrchart/ALC9052.webp",
+      "stripe": "/clrchart/STRIPEALC9052.webp",
+      "hex": "#3d3b44"
+    },
+    {
+      "id": "ALC 4996",
+      "label": "Red (4996)",
+      "group": "Alcantara",
+      "swatch": "/clrchart/ALC4996.webp",
+      "stripe": "/clrchart/STRIPEALC4996.webp",
+      "hex": "#990c1a"
+    },
+    {
+      "id": "ALC 7586",
+      "label": "Cobalt blue (7586)",
+      "group": "Alcantara",
+      "swatch": "/clrchart/ALC7586.webp",
+      "stripe": "/clrchart/STRIPEALC7586.webp",
+      "hex": "#2ac4fd"
+    },
+    {
+      "id": "Beige ALC",
+      "label": "Beige",
+      "group": "Faux Alcantara",
+      "swatch": "/clrchart/BeigeALC.webp",
+      "stripe": "/clrchart/STRIPEBeigeALC.webp",
+      "hex": "#efcab1"
+    },
+    {
+      "id": "Black ALC",
+      "label": "Black",
+      "group": "Faux Alcantara",
+      "swatch": "/clrchart/BlackALC.webp",
+      "stripe": "/clrchart/STRIPEBlackALC.webp",
+      "hex": "#1a161b"
+    },
+    {
+      "id": "Blue ALC",
+      "label": "Blue",
+      "group": "Faux Alcantara",
+      "swatch": "/clrchart/BlueALC.webp",
+      "stripe": "/clrchart/STRIPEBlueALC.webp",
+      "hex": "#3ca0fc"
+    },
+    {
+      "id": "Dove ALC",
+      "label": "Dove",
+      "group": "Faux Alcantara",
+      "swatch": "/clrchart/DoveALC.webp",
+      "stripe": "/clrchart/STRIPEDoveALC.webp",
+      "hex": "#beb4ab"
+    },
+    {
+      "id": "Red ALC",
+      "label": "Red",
+      "group": "Faux Alcantara",
+      "swatch": "/clrchart/RedALC.webp",
+      "stripe": "/clrchart/STRIPERedALC.webp",
+      "hex": "#be1521"
+    },
+    {
+      "id": "Black CF",
+      "label": "Black",
+      "group": "Carbon-fiber vinyl",
+      "swatch": "/clrchart/BlackCF.webp",
+      "stripe": "/clrchart/STRIPEBlackCF.webp",
+      "hex": "#27262c"
+    },
+    {
+      "id": "Blue CF",
+      "label": "Blue",
+      "group": "Carbon-fiber vinyl",
+      "swatch": "/clrchart/BlueCF.webp",
+      "stripe": "/clrchart/STRIPEBlueCF.webp",
+      "hex": "#1b55a4"
+    },
+    {
+      "id": "Charcoal CF",
+      "label": "Charcoal",
+      "group": "Carbon-fiber vinyl",
+      "swatch": "/clrchart/CharcoalCF.webp",
+      "stripe": "/clrchart/STRIPECharcoalCF.webp",
+      "hex": "#747b86"
+    },
+    {
+      "id": "Orange CF",
+      "label": "Orange",
+      "group": "Carbon-fiber vinyl",
+      "swatch": "/clrchart/OrangeCF.webp",
+      "stripe": "/clrchart/STRIPEOrangeCF.webp",
+      "hex": "#fba65a"
+    },
+    {
+      "id": "Red CF",
+      "label": "Red",
+      "group": "Carbon-fiber vinyl",
+      "swatch": "/clrchart/RedCF.webp",
+      "stripe": "/clrchart/STRIPERedCF.webp",
+      "hex": "#ca3846"
+    },
+    {
+      "id": "Silver CF",
+      "label": "Silver",
+      "group": "Carbon-fiber vinyl",
+      "swatch": "/clrchart/SilverCF.webp",
+      "stripe": "/clrchart/STRIPESilverCF.webp",
+      "hex": "#d5d5d2"
+    },
+    {
+      "id": "Yellow CF",
+      "label": "Yellow",
+      "group": "Carbon-fiber vinyl",
+      "swatch": "/clrchart/YellowCF.webp",
+      "stripe": "/clrchart/STRIPEYellowCF.webp",
+      "hex": "#fbca49"
+    },
+    {
+      "id": "BRIDE BLK",
+      "label": "Black",
+      "group": "Bride",
+      "swatch": "/clrchart/BRIDEBLK.webp",
+      "stripe": "/clrchart/STRIPEBRIDEBLK.webp",
+      "hex": "#34383b"
+    },
+    {
+      "id": "BRIDE RED",
+      "label": "Red",
+      "group": "Bride",
+      "swatch": "/clrchart/BRIDERED.webp",
+      "stripe": "/clrchart/STRIPEBRIDERED.webp",
+      "hex": "#c90d13"
+    }
+  ],
+  "threads": [
+    {
+      "id": "Black",
+      "label": "Black",
+      "swatch": "/clrchart/thread/Black.webp",
+      "hex": "#141515"
+    },
+    {
+      "id": "Beige",
+      "label": "Beige",
+      "swatch": "/clrchart/thread/Beige.webp",
+      "hex": "#ab8261"
+    },
+    {
+      "id": "Brown",
+      "label": "Brown",
+      "swatch": "/clrchart/thread/Brown.webp",
+      "hex": "#4d2b1f"
+    },
+    {
+      "id": "Burgundy",
+      "label": "Burgundy",
+      "swatch": "/clrchart/Burgundy.webp",
+      "hex": "#703134"
+    },
+    {
+      "id": "Camel",
+      "label": "Camel",
+      "swatch": "/clrchart/Camel.webp",
+      "hex": "#9f6237"
+    },
+    {
+      "id": "Charcoal",
+      "label": "Charcoal",
+      "swatch": "/clrchart/thread/Charcoal.webp",
+      "hex": "#272a2d"
+    },
+    {
+      "id": "Cognac",
+      "label": "Cognac",
+      "swatch": "/clrchart/Cognac.webp",
+      "hex": "#995444"
+    },
+    {
+      "id": "Cream",
+      "label": "Cream",
+      "swatch": "/clrchart/thread/Cream.webp",
+      "hex": "#e6ddc9"
+    },
+    {
+      "id": "Dark blue",
+      "label": "Dark blue",
+      "swatch": "/clrchart/thread/DarkBlue.webp",
+      "hex": "#2f3439"
+    },
+    {
+      "id": "Dark green",
+      "label": "Dark green",
+      "swatch": "/clrchart/thread/DarkGreen.webp",
+      "hex": "#232f24"
+    },
+    {
+      "id": "Dark red",
+      "label": "Dark red",
+      "swatch": "/clrchart/thread/DarkRed.webp",
+      "hex": "#872022"
+    },
+    {
+      "id": "Grabber blue",
+      "label": "Grabber blue",
+      "swatch": "/clrchart/thread/GrabberBlue.png",
+      "hex": "#057aa5"
+    },
+    {
+      "id": "Hazelnut",
+      "label": "Hazelnut",
+      "swatch": "/clrchart/Hazelnut.webp",
+      "hex": "#c77d53"
+    },
+    {
+      "id": "Light blue",
+      "label": "Light blue",
+      "swatch": "/clrchart/thread/LightBlue.webp",
+      "hex": "#80a9ce"
+    },
+    {
+      "id": "Light green",
+      "label": "Light green",
+      "swatch": "/clrchart/thread/LightGreen.webp",
+      "hex": "#348e3a"
+    },
+    {
+      "id": "Light gray",
+      "label": "Light gray",
+      "swatch": "/clrchart/Lightgray.webp",
+      "hex": "#abaaa6"
+    },
+    {
+      "id": "Light pink",
+      "label": "Light pink",
+      "swatch": "/clrchart/thread/LightPink.webp",
+      "hex": "#e9818b"
+    },
+    {
+      "id": "Light yellow",
+      "label": "Light yellow",
+      "swatch": "/clrchart/thread/LightYellow.webp",
+      "hex": "#e8d21b"
+    },
+    {
+      "id": "Lime green",
+      "label": "Lime green",
+      "swatch": "/clrchart/thread/LimeGreen.webp",
+      "hex": "#95d21e"
+    },
+    {
+      "id": "Medium blue",
+      "label": "Medium blue",
+      "swatch": "/clrchart/thread/MediumBlue.webp",
+      "hex": "#3c536f"
+    },
+    {
+      "id": "Medium green",
+      "label": "Medium green",
+      "swatch": "/clrchart/thread/MediumGreen.webp",
+      "hex": "#355538"
+    },
+    {
+      "id": "Medium gray",
+      "label": "Medium gray",
+      "swatch": "/clrchart/Mediumgray.webp",
+      "hex": "#727269"
+    },
+    {
+      "id": "Millenium yellow",
+      "label": "Millenium yellow",
+      "swatch": "/clrchart/thread/MilleniumYellow.webp",
+      "hex": "#f1bc43"
+    },
+    {
+      "id": "Orange",
+      "label": "Orange",
+      "swatch": "/clrchart/thread/Orange.webp",
+      "hex": "#e0652b"
+    },
+    {
+      "id": "Oyster",
+      "label": "Oyster",
+      "swatch": "/clrchart/Oyster.webp",
+      "hex": "#d6bc9f"
+    },
+    {
+      "id": "Pink",
+      "label": "Pink",
+      "swatch": "/clrchart/thread/Pink.webp",
+      "hex": "#e53b55"
+    },
+    {
+      "id": "Purple",
+      "label": "Purple",
+      "swatch": "/clrchart/Purple.webp",
+      "hex": "#773988"
+    },
+    {
+      "id": "Red",
+      "label": "Red",
+      "swatch": "/clrchart/thread/Red.webp",
+      "hex": "#e21917"
+    },
+    {
+      "id": "Tan",
+      "label": "Tan",
+      "swatch": "/clrchart/thread/Tan.webp",
+      "hex": "#a16f48"
+    },
+    {
+      "id": "Taupe",
+      "label": "Taupe",
+      "swatch": "/clrchart/Taupe.webp",
+      "hex": "#9b775f"
+    },
+    {
+      "id": "Teal",
+      "label": "Teal",
+      "swatch": "/clrchart/thread/Teal.png",
+      "hex": "#067a8c"
+    },
+    {
+      "id": "Turquoise",
+      "label": "Turquoise",
+      "swatch": "/clrchart/thread/Turquoise.webp",
+      "hex": "#35a7de"
+    },
+    {
+      "id": "Saddle",
+      "label": "Saddle",
+      "swatch": "/clrchart/thread/Saddle.webp",
+      "hex": "#461d1c"
+    },
+    {
+      "id": "Sierra",
+      "label": "Sierra",
+      "swatch": "/clrchart/thread/Sierra.webp",
+      "hex": "#7b5c3e"
+    },
+    {
+      "id": "Silver",
+      "label": "Silver",
+      "swatch": "/clrchart/thread/Silver.webp",
+      "hex": "#9c9f96"
+    },
+    {
+      "id": "Stone",
+      "label": "Stone",
+      "swatch": "/clrchart/Stone.webp",
+      "hex": "#ab998e"
+    },
+    {
+      "id": "Violety blue",
+      "label": "Violety blue",
+      "swatch": "/clrchart/thread/VioletyBlue.webp",
+      "hex": "#2b3650"
+    },
+    {
+      "id": "White",
+      "label": "White",
+      "swatch": "/clrchart/thread/White.webp",
+      "hex": "#eeede9"
+    }
+  ]
+}
