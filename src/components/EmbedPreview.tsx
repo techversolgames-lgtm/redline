@@ -172,12 +172,23 @@ export function EmbedPreview() {
   );
 
   useEffect(() => {
-    const form = parentForm();
-    if (!form) return;
-
-    const pull = () => {
-      const finishing = fieldValue(form, "Finishing");
+    const applyPayload = (payload: Partial<OrderState> & { cartText?: string }) => {
+      const finishing = payload.finishing;
+      const { cartText: nextCart, ...rest } = payload;
       order.set({
+        ...rest,
+        ...(typeof finishing === "string" && FINISHING.has(finishing as Finishing)
+          ? { finishing: finishing as Finishing }
+          : {}),
+      });
+      if (typeof nextCart === "string") setCartText(nextCart);
+    };
+
+    const pullFromParentForm = () => {
+      const form = parentForm();
+      if (!form) return;
+      const finishing = fieldValue(form, "Finishing");
+      applyPayload({
         leather: fieldValue(form, "leather") || "Black",
         secondary: fieldValue(form, "twotone") || "None",
         thread: fieldValue(form, "thread") || "Red",
@@ -191,13 +202,25 @@ export function EmbedPreview() {
         wheelpadding: fieldValue(form, "wheelpadding") || "No",
         wheeltype: fieldValue(form, "wheeltype") || "WHEEL-IS-LEATHER",
         wheelinstall: fieldValue(form, "wheelinstall") || "No",
+        cartText: cartTextFrom(window.parent, form),
       });
-      setCartText(cartTextFrom(window.parent, form));
     };
 
-    pull();
-    form.addEventListener("change", pull);
-    return () => form.removeEventListener("change", pull);
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data;
+      if (!data || data.type !== "redline-order") return;
+      applyPayload(data.payload ?? {});
+    };
+
+    pullFromParentForm();
+    const form = parentForm();
+    form?.addEventListener("change", pullFromParentForm);
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "redline-embed-ready" }, "*");
+    return () => {
+      form?.removeEventListener("change", pullFromParentForm);
+      window.removeEventListener("message", onMessage);
+    };
   }, [order.set]);
 
   useEffect(() => {
