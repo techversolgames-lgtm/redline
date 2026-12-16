@@ -6,7 +6,7 @@ import { Group, NeutralToneMapping, PMREMGenerator, Vector3, type Material, type
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { slotForHit } from "../config/colors";
-import { HANDBRAKES, KNOBS, styleById } from "../config/product";
+import { BOOT_RING_URL, HANDBRAKES, KNOBS, styleById } from "../config/product";
 import { useConfigurator } from "../features/configurator/store";
 import { useStudio } from "../features/studio/store";
 import { Tutorial } from "./Tutorial";
@@ -17,6 +17,7 @@ import { applyHandbrakePatterns } from "../three/specialPatterns";
 import { applyBootPatterns } from "../three/bootPatterns";
 import { useOrder } from "../features/order/store";
 import { mountHandbrake, raiseHandbrake } from "../three/handbrakeLeather";
+import { mountBootRing } from "../three/mountBootRing";
 import { getQuality } from "../three/quality";
 import { gearOffset, GEARS, mountSoftBoot, type BootRig } from "../three/softLeather";
 import { swapKnob } from "../three/swapKnob";
@@ -78,6 +79,7 @@ function BootModel({ plain }: { plain: boolean }) {
   const knobUrl = (KNOBS.find((item) => item.id === knob) ?? KNOBS[0]).url;
   const bootGltf = useGLTF(styleUrl);
   const knobGltf = useGLTF(knobUrl);
+  const ringGltf = useGLTF(BOOT_RING_URL);
 
   useEffect(() => {
     const next: StyleId = style === "half" ? "contrast" : "half";
@@ -93,9 +95,10 @@ function BootModel({ plain }: { plain: boolean }) {
     group.add(boot);
     scene.add(group);
     const mounted = mountSoftBoot(scene);
+    mountBootRing(scene, ringGltf.scene);
     const knobSources = { [knob]: knobGltf.scene } as unknown as Record<KnobId, Object3D>;
     return { ...mounted, knobSources };
-  }, [bootGltf.scene, knobGltf.scene, style, knob]);
+  }, [bootGltf.scene, knobGltf.scene, ringGltf.scene, style, knob]);
 
   return <Boot rig={rig} plain={plain} />;
 }

@@ -44,8 +44,8 @@
       "id": "Cognac",
       "label": "Cognac",
       "group": "Solid leather",
-      "swatch": "/clrchart/Cognac.webp",
-      "stripe": "/clrchart/STRIPECognac.webp",
+      "swatch": "/clrchart/Cognac-v2.webp",
+      "stripe": "/clrchart/STRIPECognac-v2.webp",
       "hex": "#995444"
     },
     {
@@ -545,7 +545,7 @@
     {
       "id": "Cognac",
       "label": "Cognac",
-      "swatch": "/clrchart/Cognac.webp",
+      "swatch": "/clrchart/Cognac-v2.webp",
       "hex": "#995444"
     },
     {

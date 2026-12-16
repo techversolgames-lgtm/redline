@@ -130,6 +130,8 @@ function patchMaterial(material: Material, shift: Vector2, soft: Vector2) {
 }
 
 function tuneLeather(physical: MeshPhysicalMaterial) {
+  // Skip when a swatch map is already applied — applyConfiguration owns textured look.
+  if (physical.map) return;
   physical.metalness = 0;
   physical.metalnessMap = null;
   physical.roughness = 0.42;

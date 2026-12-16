@@ -64,6 +64,9 @@ export const KNOBS: { id: KnobId; label: string; detail: string; url: string }[]
 
 export const KNOB_URLS = KNOBS.map((knob) => knob.url);
 
+/** Chrome collar finisher shared by all shift-boot styles. */
+export const BOOT_RING_URL = "/models/ring.glb";
+
 export const HANDBRAKES: { id: StyleId; url: string }[] = [
   { id: "half", url: "/models/handbrakes/01-two-tone.glb" },
   { id: "contrast", url: "/models/handbrakes/02-contrasting-thread.glb" },

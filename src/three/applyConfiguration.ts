@@ -7,9 +7,16 @@ import { swatchTexture } from "./swatchTextures";
 function paint(material: MeshStandardMaterial, choice: ColorChoice, finish: "leather" | "thread" | "color") {
   const textured = finish === "leather" && Boolean(choice.texture);
   material.color.set(textured ? "#ffffff" : choice.hex);
-  if (finish === "leather") material.map = textured ? swatchTexture(choice.texture!) : null;
+  if (finish === "leather") {
+    // Match original swatch default — lower values blow up Cognac pebble grain.
+    const map = textured ? swatchTexture(choice.texture!, 1.75) : null;
+    material.map = map;
+    material.bumpMap = map;
+    material.bumpScale = map ? 0.02 : 0;
+  }
   if (finish === "thread") {
     material.map = null;
+    material.bumpMap = null;
     material.emissive?.set("#000000");
     material.emissiveMap = null;
   }
@@ -19,11 +26,11 @@ function paint(material: MeshStandardMaterial, choice: ColorChoice, finish: "lea
   }
   material.metalness = 0;
   material.metalnessMap = null;
-  material.envMapIntensity = finish === "leather" ? 0.22 : 0.12;
-  material.roughness = textured ? 0.82 : finish === "leather" ? 0.42 : 0.38;
+  material.envMapIntensity = textured ? 0.1 : finish === "leather" ? 0.22 : 0.12;
+  material.roughness = textured ? 0.9 : finish === "leather" ? 0.42 : 0.38;
   const physical = material as MeshPhysicalMaterial;
   if (physical.sheen !== undefined) {
-    physical.sheen = textured ? 0.05 : finish === "leather" ? 0.12 : 0;
+    physical.sheen = textured ? 0 : finish === "leather" ? 0.12 : 0;
     physical.sheenRoughness = 0.65;
     physical.sheenColor.set("#ffffff");
     physical.clearcoat = textured ? 0 : finish === "leather" ? 0.04 : 0;
