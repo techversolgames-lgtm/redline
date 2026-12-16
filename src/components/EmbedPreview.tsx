@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { scenePatch } from "../config/orderScene";
 import { useConfigurator } from "../features/configurator/store";
 import { useOrder, type Finishing, type OrderState } from "../features/order/store";
 import { productsFromCart, type RenderedProduct } from "../preview/cartProducts";
-import { FullscreenButton, FullscreenPreview } from "./order/FullscreenPreview";
+import { FullscreenButton } from "./order/FullscreenButton";
 import { ProductViewer } from "./ProductViewer";
 import { WheelViewer } from "./WheelViewer";
+
+const FullscreenPreview = lazy(() =>
+  import("./order/FullscreenPreview").then((module) => ({ default: module.FullscreenPreview })),
+);
 
 const FINISHING = new Set<Finishing>(["none", "QUADRUPLE", "STRIPES", "RACING", "PIPING", "CUSTOM"]);
 
@@ -291,19 +295,23 @@ export function EmbedPreview() {
         </div>
       )}
 
-      <FullscreenPreview
-        open={fullscreen}
-        onClose={closeFullscreen}
-        order={bridgedOrder}
-        cartText={cartText}
-        onCartText={setCartText}
-        available={available}
-        shown={shown}
-        onShow={setShown}
-        spokes={spokes}
-        audi={audi}
-        showStripe={showStripe}
-      />
+      {fullscreen && (
+        <Suspense fallback={null}>
+          <FullscreenPreview
+            open={fullscreen}
+            onClose={closeFullscreen}
+            order={bridgedOrder}
+            cartText={cartText}
+            onCartText={setCartText}
+            available={available}
+            shown={shown}
+            onShow={setShown}
+            spokes={spokes}
+            audi={audi}
+            showStripe={showStripe}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

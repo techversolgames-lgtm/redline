@@ -6,19 +6,22 @@ import { Group, NeutralToneMapping, PMREMGenerator, Vector3, type Material, type
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { slotForHit } from "../config/colors";
-import { HANDBRAKE_URLS, HANDBRAKES, KNOB_URLS, KNOBS, STYLES, STYLE_URLS } from "../config/product";
+import { HANDBRAKES, KNOBS, styleById } from "../config/product";
 import { useConfigurator } from "../features/configurator/store";
 import { useStudio } from "../features/studio/store";
 import { Tutorial } from "./Tutorial";
-import type { KnobId } from "../features/configurator/types";
+import type { KnobId, StyleId } from "../features/configurator/types";
 import { applyConfiguration } from "../three/applyConfiguration";
 import { grayOutKnob } from "../three/grayKnob";
 import { applyHandbrakePatterns } from "../three/specialPatterns";
 import { applyBootPatterns } from "../three/bootPatterns";
 import { useOrder } from "../features/order/store";
 import { mountHandbrake, raiseHandbrake } from "../three/handbrakeLeather";
+import { getQuality } from "../three/quality";
 import { gearOffset, GEARS, mountSoftBoot, type BootRig } from "../three/softLeather";
 import { swapKnob } from "../three/swapKnob";
+
+const quality = getQuality();
 
 const CAMERA = {
   position: [0.28, 0.32, 0.4] as const,
@@ -53,41 +56,54 @@ function prepareMeshes(root: Object3D) {
     mesh.material = Array.isArray(mesh.material)
       ? mesh.material.map((material) => material.clone())
       : (mesh.material as Material).clone();
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = quality.castShadow;
+    mesh.receiveShadow = quality.castShadow;
   });
 }
 
+function warmStyle(url: string) {
+  const run = () => useGLTF.preload(url);
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(run, { timeout: 2500 });
+    return () => cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(run, 1800);
+  return () => window.clearTimeout(id);
+}
+
 function BootModel({ plain }: { plain: boolean }) {
-  const bootGltfs = useGLTF([...STYLE_URLS]);
-  const knobGltfs = useGLTF([...KNOB_URLS]);
-  const boots = Array.isArray(bootGltfs) ? bootGltfs : [bootGltfs];
-  const knobs = Array.isArray(knobGltfs) ? knobGltfs : [knobGltfs];
+  const style = useConfigurator((state) => state.configuration.style);
+  const knob = useConfigurator((state) => state.configuration.knob);
+  const styleUrl = styleById(style).url;
+  const knobUrl = (KNOBS.find((item) => item.id === knob) ?? KNOBS[0]).url;
+  const bootGltf = useGLTF(styleUrl);
+  const knobGltf = useGLTF(knobUrl);
+
+  useEffect(() => {
+    const next: StyleId = style === "half" ? "contrast" : "half";
+    return warmStyle(styleById(next).url);
+  }, [style]);
+
   const rig = useMemo(() => {
     const scene = new Group();
-    STYLES.forEach((style, index) => {
-      const boot = boots[index].scene.clone(true);
-      prepareMeshes(boot);
-      const group = new Group();
-      group.name = `style:${style.id}`;
-      group.add(boot);
-      scene.add(group);
-    });
-
+    const boot = bootGltf.scene.clone(true);
+    prepareMeshes(boot);
+    const group = new Group();
+    group.name = `style:${style}`;
+    group.add(boot);
+    scene.add(group);
     const mounted = mountSoftBoot(scene);
-    const knobSources = {} as Record<KnobId, Object3D>;
-    KNOBS.forEach((knob, index) => {
-      knobSources[knob.id] = knobs[index].scene;
-    });
+    const knobSources = { [knob]: knobGltf.scene } as unknown as Record<KnobId, Object3D>;
     return { ...mounted, knobSources };
-  }, [boots[0].scene, boots[1].scene, boots[2].scene, boots[3].scene, boots[4].scene, boots[5].scene, knobs[0].scene, knobs[1].scene, knobs[2].scene]);
+  }, [bootGltf.scene, knobGltf.scene, style, knob]);
 
   return <Boot rig={rig} plain={plain} />;
 }
 
 function HandbrakeModel({ lever }: { lever: "down" | "up" }) {
-  const brakeGltfs = useGLTF([...HANDBRAKE_URLS]);
-  const files = Array.isArray(brakeGltfs) ? brakeGltfs : [brakeGltfs];
+  const style = useConfigurator((state) => state.configuration.style);
+  const url = (HANDBRAKES.find((item) => item.id === style) ?? HANDBRAKES[0]).url;
+  const file = useGLTF(url);
   const configuration = useConfigurator((state) => state.configuration);
   const preview = useConfigurator((state) => state.preview);
   const pose = useRef(0);
@@ -95,30 +111,26 @@ function HandbrakeModel({ lever }: { lever: "down" | "up" }) {
     const root = new Group();
     root.name = "handbrake";
     const lift = { value: 0 };
-    const pivots: Object3D[] = [];
-    HANDBRAKES.forEach((item, index) => {
-      const model = files[index].scene.clone(true);
-      prepareMeshes(model);
-      pivots.push(mountHandbrake(model, lift));
-      const group = new Group();
-      group.name = `style:${item.id}`;
-      group.add(model);
-      root.add(group);
-    });
+    const model = file.scene.clone(true);
+    prepareMeshes(model);
+    const pivot = mountHandbrake(model, lift);
+    const group = new Group();
+    group.name = `style:${style}`;
+    group.add(model);
+    root.add(group);
     return {
       scene: root,
-      lift,
       drive(amount: number) {
         lift.value = amount;
-        for (const pivot of pivots) raiseHandbrake(pivot, amount);
+        raiseHandbrake(pivot, amount);
       },
     };
-  }, [files[0].scene, files[1].scene, files[2].scene, files[3].scene, files[4].scene, files[5].scene]);
+  }, [file.scene, style]);
 
   useLayoutEffect(() => {
     applyConfiguration(rig.scene, configuration, preview);
     applyHandbrakePatterns(rig.scene, useOrder.getState());
-    rig.scene.visible = configuration.product === "brake";
+    rig.scene.visible = true;
   }, [rig, configuration, preview]);
 
   useFrame((_, delta) => {
@@ -177,10 +189,23 @@ export function Studio() {
   return (
     <>
       <ambientLight intensity={0.62} />
-      <directionalLight position={[2.4, 3.4, 2]} intensity={1.25} castShadow />
+      <directionalLight position={[2.4, 3.4, 2]} intensity={1.25} castShadow={quality.castShadow} />
       <directionalLight position={[-1.8, 1.6, -1.2]} intensity={0.28} />
     </>
   );
+}
+
+function InvalidateOnInteract({ controls }: { controls: RefObject<OrbitControlsImpl | null> }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    invalidate();
+    const orbit = controls.current;
+    if (!orbit) return;
+    const onChange = () => invalidate();
+    orbit.addEventListener("change", onChange);
+    return () => orbit.removeEventListener("change", onChange);
+  }, [controls, invalidate]);
+  return null;
 }
 
 function hitSlot(event: ThreeEvent<MouseEvent>, knob: KnobId) {
@@ -199,10 +224,9 @@ function Boot({ rig, plain }: { rig: SceneRig; plain: boolean }) {
 
   useLayoutEffect(() => {
     const source = rig.knobSources[configuration.knob];
-    for (const style of STYLES) {
-      const boot = rig.scene.getObjectByName(`style:${style.id}`);
-      const socket = boot?.getObjectByName("KnobSocket");
-      if (!boot || !socket || socket.userData.knobId === configuration.knob) continue;
+    const boot = rig.scene.getObjectByName(`style:${configuration.style}`);
+    const socket = boot?.getObjectByName("KnobSocket");
+    if (boot && socket && source && socket.userData.knobId !== configuration.knob) {
       swapKnob(boot, source);
       socket.userData.knobId = configuration.knob;
     }
@@ -334,27 +358,33 @@ export function ProductViewer({ plain = false }: { plain?: boolean }) {
   }, [gear]);
 
   return (
-    <div className={`relative h-full min-h-[420px] overflow-hidden ${plain ? "bg-[#eceae6]" : "bg-[#d7d4cf]"}`}>
+    <div className={`relative h-full min-h-[420px] overflow-hidden touch-none ${plain ? "bg-[#eceae6]" : "bg-[#d7d4cf]"}`}>
       <Canvas
-        shadows
+        shadows={quality.shadows}
+        dpr={quality.dpr}
+        frameloop={plain && quality.tier !== "high" && !orbiting ? "demand" : "always"}
         camera={{ position: [...CAMERA.position], fov: 32, near: 0.01, far: 20 }}
-        gl={{ antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.12 }}
+        gl={{
+          antialias: quality.antialias,
+          powerPreference: "high-performance",
+          toneMapping: NeutralToneMapping,
+          toneMappingExposure: 1.12,
+        }}
       >
         <color attach="background" args={[plain ? "#eceae6" : "#d7d4cf"]} />
         <Studio />
         <Suspense fallback={null}>
-            <IdleTurn playing={plain ? false : orbiting}>
-              <Bounds fit clip margin={1.25}>
-                {plain ? (
-                  product === "brake" ? <HandbrakeModel lever="down" /> : <BootModel plain />
-                ) : (
-                  <BootModel plain={false} />
-                )}
-              </Bounds>
-              {!plain && <HandbrakeModel lever={lever} />}
-            </IdleTurn>
+          <IdleTurn playing={plain ? false : orbiting}>
+            <Bounds fit clip margin={1.25} observe>
+              {product === "brake" ? (
+                <HandbrakeModel lever={plain ? "down" : lever} />
+              ) : (
+                <BootModel plain={plain} />
+              )}
+            </Bounds>
+          </IdleTurn>
         </Suspense>
-        <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={2} blur={2.4} far={1} />
+        {quality.contactShadows && <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={2} blur={2.4} far={1} />}
         <OrbitControls
           ref={controls}
           target={[...CAMERA.target]}
@@ -363,6 +393,7 @@ export function ProductViewer({ plain = false }: { plain?: boolean }) {
           maxDistance={1.6}
           maxPolarAngle={Math.PI / 2.05}
         />
+        <InvalidateOnInteract controls={controls} />
         <FrameMemory controls={controls} />
         <CameraGlide goal={goal} controls={controls} />
       </Canvas>
@@ -474,7 +505,3 @@ export function ProductViewer({ plain = false }: { plain?: boolean }) {
     </div>
   );
 }
-
-for (const url of STYLE_URLS) useGLTF.preload(url);
-for (const url of KNOB_URLS) useGLTF.preload(url);
-for (const url of HANDBRAKE_URLS) useGLTF.preload(url);

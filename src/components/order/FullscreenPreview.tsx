@@ -55,7 +55,7 @@ export function FullscreenPreview({
         aria-modal="true"
         aria-label="Product preview"
         onClick={(event) => event.stopPropagation()}
-        className="flex h-[min(860px,92vh)] w-[min(1180px,96vw)] overflow-hidden rounded-2xl bg-[#f7f5f1] shadow-[0_24px_80px_rgba(0,0,0,0.45)] ring-1 ring-black/10"
+        className="flex h-[min(860px,92vh)] max-h-[100dvh] w-[min(1180px,96vw)] overflow-hidden rounded-2xl bg-[#f7f5f1] shadow-[0_24px_80px_rgba(0,0,0,0.45)] ring-1 ring-black/10 max-sm:h-[min(100dvh,100%)] max-sm:w-full max-sm:rounded-none"
       >
         {sidebarOpen && (
           <aside className="flex w-[min(320px,88vw)] shrink-0 flex-col border-r border-[#e4e0d8] bg-[#1c1a17] text-white">
@@ -132,20 +132,5 @@ export function FullscreenPreview({
         </div>
       </div>
     </div>
-  );
-}
-
-export function FullscreenButton({ onClick, className = "" }: { onClick: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full border border-[#d9d3c8] bg-white px-3 py-1.5 text-xs text-[#222] shadow-sm hover:bg-[#faf8f5] ${className}`}
-    >
-      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" />
-      </svg>
-      Expand
-    </button>
   );
 }

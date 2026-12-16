@@ -9,6 +9,7 @@ import {
   Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { getQuality } from "./quality";
 import { swatchTexture } from "./swatchTextures";
 
 // Millimetres. Loft a closed cross-section along a spine; duplicate the last
@@ -77,17 +78,19 @@ export function wheelBody(count: 3 | 4, primary: MeshStandardMaterial, secondary
   const four = count === 4;
   const spokeList = wheelSpokes(count);
 
+  const quality = getQuality();
   // Leather wrap continues onto the spokes — same as RedlineGoods product photos.
   for (const { angle, width, lower } of spokeList) {
     const spoke = new Group();
     spoke.rotation.z = Math.PI / 2 - angle;
     body.add(spoke);
     const cover = lower && !four ? primary : secondary;
+    const spokeSteps = quality.spokeSteps;
     const geometry = loft(
-      52,
-      44,
+      spokeSteps,
+      quality.spokeSides,
       (i, a) => {
-        const t = i / 52;
+        const t = i / spokeSteps;
         const base = MathUtils.smoothstep(t, 0, 0.58);
         const flare = MathUtils.smoothstep(t, 0.72, 1);
         const halfWidth = width + (lower ? 11 : 18) * (1 - base) + 11 * flare ** 2;
@@ -108,7 +111,7 @@ export function wheelBody(count: 3 | 4, primary: MeshStandardMaterial, secondary
   function cushion(name: string, material: MeshStandardMaterial, profile: number[][], shield = four) {
     const geometry = loft(
       profile.length - 1,
-      96,
+      quality.tier === "low" ? 48 : quality.tier === "medium" ? 64 : 96,
       (i, angle) => {
         const [r, z] = profile[i];
         const y = round(Math.sin(angle), shield ? 0.58 : 1);

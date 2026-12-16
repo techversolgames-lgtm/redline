@@ -4,6 +4,7 @@ import { LEATHER_MATERIALS, resolveListedColor, THREAD_MATERIALS } from "../conf
 import { threadPaintId } from "../config/orderScene";
 import type { OrderState } from "../features/order/store";
 import { StitchBatch } from "./bootStitches";
+import { getQuality } from "./quality";
 import { swatchTexture } from "./swatchTextures";
 import { loft, wheelBody, wheelSpokes } from "./wheelBody";
 
@@ -121,10 +122,11 @@ export function createWheel(order: OrderState, count: 3 | 4, audi: boolean) {
       const normal = new Vector3(Math.sin(a) * Math.cos(b), Math.cos(a) * Math.cos(b), Math.sin(b));
       return { point, normal };
     };
-    const steps = Math.ceil(span / (pleated ? 1.3 : 2.1));
+    const quality = getQuality();
+    const steps = Math.ceil(span / (pleated ? Math.max(1.1, quality.wheelStep * 0.65) : quality.wheelStep));
     const cover = loft(
       steps,
-      64,
+      quality.wheelSides,
       (i, angle) => sample(from + (i / steps) * span, (angle - Math.PI) * radius).point,
       marker ? span * 2.8 : span,
       halfGrip * 2,

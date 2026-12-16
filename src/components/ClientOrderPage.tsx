@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useOrderPreview } from "../preview/useOrderPreview";
-import { FullscreenButton, FullscreenPreview } from "./order/FullscreenPreview";
+import { FullscreenButton } from "./order/FullscreenButton";
 import { OrderParamsForm } from "./order/OrderParamsForm";
 import { MaterialStrip, ProductStage } from "./order/ProductStage";
+
+const FullscreenPreview = lazy(() =>
+  import("./order/FullscreenPreview").then((module) => ({ default: module.FullscreenPreview })),
+);
 
 export function ClientOrderPage() {
   const state = useOrderPreview();
@@ -58,19 +62,23 @@ export function ClientOrderPage() {
         </aside>
       </div>
 
-      <FullscreenPreview
-        open={fullscreen}
-        onClose={() => setFullscreen(false)}
-        order={state.order}
-        cartText={state.cartText}
-        onCartText={state.setCartText}
-        available={state.available}
-        shown={state.shown}
-        onShow={state.setShown}
-        spokes={state.spokes}
-        audi={state.audi}
-        showStripe={state.showStripe}
-      />
+      {fullscreen && (
+        <Suspense fallback={null}>
+          <FullscreenPreview
+            open={fullscreen}
+            onClose={() => setFullscreen(false)}
+            order={state.order}
+            cartText={state.cartText}
+            onCartText={state.setCartText}
+            available={state.available}
+            shown={state.shown}
+            onShow={state.setShown}
+            spokes={state.spokes}
+            audi={state.audi}
+            showStripe={state.showStripe}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
