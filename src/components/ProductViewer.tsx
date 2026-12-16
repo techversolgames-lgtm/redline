@@ -197,6 +197,29 @@ export function Studio() {
 
 function InvalidateOnInteract({ controls }: { controls: RefObject<OrbitControlsImpl | null> }) {
   const invalidate = useThree((state) => state.invalidate);
+  const configuration = useConfigurator((state) => state.configuration);
+  const orderKey = useOrder(
+    (state) =>
+      [
+        state.leather,
+        state.secondary,
+        state.thread,
+        state.finishing,
+        state.quad,
+        state.stripe,
+        state.racing,
+        state.piping,
+        state.custom,
+        state.pleats,
+        state.wheelpadding,
+        state.wheeltype,
+      ].join("|"),
+  );
+  useEffect(() => {
+    invalidate();
+    const frame = requestAnimationFrame(() => invalidate());
+    return () => cancelAnimationFrame(frame);
+  }, [configuration, invalidate, orderKey]);
   useEffect(() => {
     invalidate();
     const orbit = controls.current;
@@ -362,7 +385,7 @@ export function ProductViewer({ plain = false }: { plain?: boolean }) {
       <Canvas
         shadows={quality.shadows}
         dpr={quality.dpr}
-        frameloop={plain && quality.tier !== "high" && !orbiting ? "demand" : "always"}
+        frameloop={plain ? "always" : quality.tier === "low" && !orbiting ? "demand" : "always"}
         camera={{ position: [...CAMERA.position], fov: 32, near: 0.01, far: 20 }}
         gl={{
           antialias: quality.antialias,

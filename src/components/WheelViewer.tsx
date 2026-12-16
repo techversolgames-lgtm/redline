@@ -33,7 +33,9 @@ function WheelModel({ spokes, audi }: WheelProps) {
     const wheel = createWheel(order, spokes, audi);
     parent.current!.add(wheel);
     invalidate();
+    const frame = requestAnimationFrame(() => invalidate());
     return () => {
+      cancelAnimationFrame(frame);
       wheel.removeFromParent();
       const materials = new Set<Material>();
       wheel.traverse((node) => {
@@ -83,7 +85,7 @@ export function WheelViewer(props: WheelProps) {
     <Canvas
       className="h-full w-full touch-none"
       dpr={quality.dpr}
-      frameloop={quality.tier === "high" ? "always" : "demand"}
+      frameloop="always"
       camera={{ position: [0.08, 0.04, 0.68], fov: 32, near: 0.01, far: 8 }}
       gl={{
         antialias: quality.antialias,
