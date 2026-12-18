@@ -1,7 +1,9 @@
 import { BufferGeometry, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
-import { LEATHER_MATERIALS, THREAD_MATERIALS } from "../config/materials";
-import { styleFor } from "../config/orderScene";
+import { bootSeams, bootStripes, zigzagThread } from "../config/bootFinishes";
+import { LEATHER_MATERIALS, THREAD_MATERIALS, resolveListedColor } from "../config/materials";
+import { styleFor, threadPaintId } from "../config/orderScene";
 import type { OrderState } from "../features/order/store";
+import { swatchTexture } from "./swatchTextures";
 
 const M_LIGHT = "#6ec8ea";
 const M_DARK = "#163e8a";
@@ -207,9 +209,64 @@ export function applyHandbrakePatterns(root: Object3D, order: OrderState) {
   }
 }
 
+function paintStripeLeather(mesh: Mesh, leatherId: string) {
+  const leather = resolveListedColor(LEATHER_MATERIALS, leatherId);
+  const url = leather.stripe || leather.texture;
+  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  for (const material of materials) {
+    const standard = material as MeshStandardMaterial;
+    if (!standard.color) continue;
+    standard.map = url ? swatchTexture(url, 1.75) : null;
+    standard.color.set(url ? "#ffffff" : leather.hex);
+    standard.roughness = 0.8;
+    standard.envMapIntensity = 0.22;
+    standard.metalness = 0;
+    standard.needsUpdate = true;
+  }
+}
+
+function paintBootStripes(group: Object3D, bands: readonly string[]) {
+  const left = stripeMeshes(group).filter((mesh) => mesh.name === "Stripe_Left" || mesh.name === "Stripe");
+  const right = stripeMeshes(group).filter((mesh) => mesh.name === "Stripe_Right");
+  if (bands.length === 1) {
+    for (const mesh of [...left, ...right]) paintStripeLeather(mesh, bands[0]);
+    return;
+  }
+  if (bands.length === 2) {
+    for (const mesh of left) paintStripeLeather(mesh, bands[0]);
+    for (const mesh of right) paintStripeLeather(mesh, bands[1]);
+    if (!right.length && left[0]) {
+      const mid = left[0].clone();
+      mid.name = "stitch-extra-stripe-second";
+      mid.geometry = left[0].geometry.clone();
+      offsetRibbon(mid.geometry, 0.01);
+      mid.material = Array.isArray(left[0].material)
+        ? left[0].material.map((material) => material.clone())
+        : left[0].material.clone();
+      paintStripeLeather(mid, bands[1]);
+      left[0].parent?.add(mid);
+    }
+    return;
+  }
+  // 3-band packs — same layout as 4-panel / handbrake paintStripes.
+  for (const mesh of left) paintStripeLeather(mesh, bands[0]);
+  for (const mesh of right) paintStripeLeather(mesh, bands[2]);
+  const source = left[0];
+  if (!source) return;
+  const middle = source.clone();
+  middle.name = "stitch-extra-stripe-middle";
+  middle.geometry = source.geometry.clone();
+  offsetRibbon(middle.geometry, 0.008);
+  middle.material = Array.isArray(source.material)
+    ? source.material.map((material) => material.clone())
+    : source.material.clone();
+  paintStripeLeather(middle, bands[1]);
+  source.parent?.add(middle);
+}
+
 /**
- * 2-panel (AXIS) shift boots lack the sew-grid UVs that applyBootPatterns needs.
- * Mirror the handbrake approach: offset baked thread ribbons + paint stripe meshes.
+ * 2-panel (AXIS) shift boots lack sew-grid UVs, but specials must follow the same
+ * bootFinishes tables as 4-panel (bootSeams mm offsets, bootStripes leather IDs, quadruple).
  */
 export function applyAxisBootPatterns(root: Object3D, order: OrderState) {
   clearExtras(root);
@@ -217,97 +274,62 @@ export function applyAxisBootPatterns(root: Object3D, order: OrderState) {
   const group = root.getObjectByName(`style:${style}`);
   if (!group?.visible) return;
 
-  // Piping: no visible stitching.
+  // Same rule as 4-panel piping GLB: no decorative seam stitching.
   if (order.finishing === "PIPING") {
     for (const mesh of threadMeshes(group)) mesh.visible = false;
     return;
   }
 
-  const inner = colorOf(order.thread === "Matching" || order.thread === "Contrasting" ? order.leather : order.thread);
-  const outside =
-    order.quad === "Matching"
-      ? colorOf(order.leather)
-      : order.quad === "Contrasting"
-        ? colorOf(order.secondary === "None" ? order.leather : order.secondary)
-        : order.quad === "Other"
-          ? "#111111"
-          : colorOf(order.quad);
+  const inner = colorOf(threadPaintId(order, "main"));
+  const quadOutside = colorOf(threadPaintId(order, "main", order.quad));
 
   if (order.finishing === "QUADRUPLE") {
-    // Keep base seam threads; add an outside row in the quad colour.
-    addRows(group, [{ offset: 0.0028, color: outside }]);
+    // Match applyBootPatterns: inner row ~2mm from seam, outer ~5mm in quad colour, both sides.
+    for (const mesh of threadMeshes(group)) mesh.visible = false;
+    addRows(group, [
+      { offset: 0.002, color: inner },
+      { offset: 0.005, color: quadOutside },
+      { offset: -0.002, color: inner },
+      { offset: -0.005, color: quadOutside },
+    ]);
     return;
   }
 
   if (order.finishing !== "CUSTOM") return;
   const choice = order.custom;
-  const stripes = STRIPE_SETS[choice];
-  if (stripes) {
-    paintStripes(group, stripes);
+
+  const stripeBands = bootStripes[choice];
+  if (stripeBands) {
+    paintBootStripes(group, stripeBands);
     return;
   }
 
   if (choice === "DIAMOND STITCHING") {
+    // Approximate the 4-panel diamond grid with parallel seam rows.
     addRows(group, [
       { offset: 0.003, color: inner },
       { offset: 0.006, color: inner },
       { offset: -0.003, color: inner },
+      { offset: -0.006, color: inner },
     ]);
     return;
   }
 
   if (choice === "BASEBALL") {
     addRows(group, [
-      { offset: 0.0012, color: inner },
-      { offset: -0.0012, color: inner },
+      { offset: 0.0015, color: inner },
+      { offset: -0.0015, color: colorOf(threadPaintId(order, "accent")) },
     ]);
     return;
   }
 
-  if (choice === "ALPINA") {
-    addRows(group, [
-      { offset: -0.0024, color: "#579dfb" },
-      { offset: 0.0024, color: "#20bc72" },
-    ]);
-    return;
-  }
-
-  if (choice === "M-STITCH 1") {
-    addRows(group, [
-      { offset: -0.0048, color: M_LIGHT },
-      { offset: -0.0024, color: M_DARK },
-      { offset: 0.0024, color: M_RED },
-    ]);
-  }
-  if (choice === "M-STITCH 2") {
-    addRows(group, [
-      { offset: -0.0048, color: M_LIGHT },
-      { offset: -0.0024, color: M_DARK },
-      { offset: 0.0024, color: M_DARK },
-      { offset: 0.0048, color: M_LIGHT },
-    ]);
-  }
-  if (choice === "M-STITCH 3") {
-    recolorThreads(group, M_LIGHT);
-    addRows(group, [
-      { offset: 0.0024, color: M_DARK },
-      { offset: 0.0048, color: M_RED },
-    ]);
-  }
-  if (choice === "M-STITCH 4") {
-    addRows(group, [
-      { offset: -0.0024, color: M_LIGHT },
-      { offset: 0.0024, color: M_DARK },
-      { offset: 0.0048, color: M_RED },
-    ]);
-  }
-  if (choice === "M-STITCH 5") {
-    recolorThreads(group, M_LIGHT);
-    addRows(group, [
-      { offset: 0.002, color: M_DARK },
-      { offset: 0.004, color: M_RED },
-      { offset: 0.006, color: M_LIGHT },
-      { offset: 0.008, color: M_DARK },
-    ]);
+  const seams = bootSeams[choice];
+  if (seams) {
+    // Exact bootSeams table: mm → meters (same signed distances as 4-panel).
+    if (zigzagThread[choice]) recolorThreads(group, zigzagThread[choice]);
+    addRows(
+      group,
+      seams.map(([mm, hex]) => ({ offset: mm / 1000, color: hex })),
+    );
   }
 }

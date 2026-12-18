@@ -86,8 +86,10 @@ export function finishOverlayStyle(order: OrderState, product: ProductId = "shif
   if (order.finishing === "STRIPES") return "stripes";
   if (order.finishing === "RACING" && racingLayoutAllowed(order)) return "racing";
   if (order.finishing === "PIPING") return "piping";
-  // Special stripe packs (NISMO / TRD / flags) need racing/stripe meshes on 2-panel.
-  if (order.finishing === "CUSTOM" && bootStripes[order.custom]) return "racing";
+  // Special stripe packs (NISMO / TRD / flags) — use racing mesh set (L/R + middle clone).
+  if (order.finishing === "CUSTOM" && bootStripes[order.custom]) {
+    return bootStripes[order.custom].length <= 2 ? "stripes" : "racing";
+  }
   return null;
 }
 
