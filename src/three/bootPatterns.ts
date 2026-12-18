@@ -5,6 +5,7 @@ import { threadPaintId } from "../config/orderScene";
 import type { OrderState } from "../features/order/store";
 import { BootPanel, CENTER, isBootPanel } from "./bootSurface";
 import { BootStitches, lace, padding, quilt } from "./bootStitches";
+import { applyAxisBootPatterns } from "./specialPatterns";
 import { swatchTexture } from "./swatchTextures";
 
 function addBands(panel: BootPanel, bands: readonly string[], columns: number, extras: Group, stitches: BootStitches) {
@@ -45,11 +46,15 @@ export function applyBootPatterns(root: Object3D, order: OrderState) {
   const baseball = custom === "BASEBALL";
   if (!bands && !rows && !quadruple && !grid && !baseball) return;
 
-  const shell = root.getObjectByName("style:contrast");
+  const shell = root.getObjectByName("style:contrast") ?? root.getObjectByName("style:half");
   if (!shell?.visible) return;
   const main = shell.getObjectByName("Leather_Main");
   const accent = shell.getObjectByName("Leather_Accent");
-  if (!(main instanceof Mesh) || !(accent instanceof Mesh) || !isBootPanel(main) || !isBootPanel(accent)) return;
+  // True 2-panel GLBs are not sew-grid UVs — use ribbon-offset patterns instead.
+  if (!(main instanceof Mesh) || !(accent instanceof Mesh) || !isBootPanel(main) || !isBootPanel(accent)) {
+    applyAxisBootPatterns(root, order);
+    return;
+  }
 
   const extras = new Group();
   const stitches = new BootStitches();

@@ -1,4 +1,5 @@
 import type { CatalogProduct } from "./catalog";
+import { bootStripes } from "./bootFinishes";
 import { LEATHER_MATERIALS, THREAD_MATERIALS } from "./materials";
 import type { Configuration, ProductId, StyleId } from "../features/configurator/types";
 import type { OrderState } from "../features/order/store";
@@ -85,6 +86,8 @@ export function finishOverlayStyle(order: OrderState, product: ProductId = "shif
   if (order.finishing === "STRIPES") return "stripes";
   if (order.finishing === "RACING" && racingLayoutAllowed(order)) return "racing";
   if (order.finishing === "PIPING") return "piping";
+  // Special stripe packs (NISMO / TRD / flags) need racing/stripe meshes on 2-panel.
+  if (order.finishing === "CUSTOM" && bootStripes[order.custom]) return "racing";
   return null;
 }
 

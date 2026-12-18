@@ -206,3 +206,108 @@ export function applyHandbrakePatterns(root: Object3D, order: OrderState) {
     ]);
   }
 }
+
+/**
+ * 2-panel (AXIS) shift boots lack the sew-grid UVs that applyBootPatterns needs.
+ * Mirror the handbrake approach: offset baked thread ribbons + paint stripe meshes.
+ */
+export function applyAxisBootPatterns(root: Object3D, order: OrderState) {
+  clearExtras(root);
+  const style = styleFor(order, "shift");
+  const group = root.getObjectByName(`style:${style}`);
+  if (!group?.visible) return;
+
+  // Piping: no visible stitching.
+  if (order.finishing === "PIPING") {
+    for (const mesh of threadMeshes(group)) mesh.visible = false;
+    return;
+  }
+
+  const inner = colorOf(order.thread === "Matching" || order.thread === "Contrasting" ? order.leather : order.thread);
+  const outside =
+    order.quad === "Matching"
+      ? colorOf(order.leather)
+      : order.quad === "Contrasting"
+        ? colorOf(order.secondary === "None" ? order.leather : order.secondary)
+        : order.quad === "Other"
+          ? "#111111"
+          : colorOf(order.quad);
+
+  if (order.finishing === "QUADRUPLE") {
+    // Keep base seam threads; add an outside row in the quad colour.
+    addRows(group, [{ offset: 0.0028, color: outside }]);
+    return;
+  }
+
+  if (order.finishing !== "CUSTOM") return;
+  const choice = order.custom;
+  const stripes = STRIPE_SETS[choice];
+  if (stripes) {
+    paintStripes(group, stripes);
+    return;
+  }
+
+  if (choice === "DIAMOND STITCHING") {
+    addRows(group, [
+      { offset: 0.003, color: inner },
+      { offset: 0.006, color: inner },
+      { offset: -0.003, color: inner },
+    ]);
+    return;
+  }
+
+  if (choice === "BASEBALL") {
+    addRows(group, [
+      { offset: 0.0012, color: inner },
+      { offset: -0.0012, color: inner },
+    ]);
+    return;
+  }
+
+  if (choice === "ALPINA") {
+    addRows(group, [
+      { offset: -0.0024, color: "#579dfb" },
+      { offset: 0.0024, color: "#20bc72" },
+    ]);
+    return;
+  }
+
+  if (choice === "M-STITCH 1") {
+    addRows(group, [
+      { offset: -0.0048, color: M_LIGHT },
+      { offset: -0.0024, color: M_DARK },
+      { offset: 0.0024, color: M_RED },
+    ]);
+  }
+  if (choice === "M-STITCH 2") {
+    addRows(group, [
+      { offset: -0.0048, color: M_LIGHT },
+      { offset: -0.0024, color: M_DARK },
+      { offset: 0.0024, color: M_DARK },
+      { offset: 0.0048, color: M_LIGHT },
+    ]);
+  }
+  if (choice === "M-STITCH 3") {
+    recolorThreads(group, M_LIGHT);
+    addRows(group, [
+      { offset: 0.0024, color: M_DARK },
+      { offset: 0.0048, color: M_RED },
+    ]);
+  }
+  if (choice === "M-STITCH 4") {
+    addRows(group, [
+      { offset: -0.0024, color: M_LIGHT },
+      { offset: 0.0024, color: M_DARK },
+      { offset: 0.0048, color: M_RED },
+    ]);
+  }
+  if (choice === "M-STITCH 5") {
+    recolorThreads(group, M_LIGHT);
+    addRows(group, [
+      { offset: 0.002, color: M_DARK },
+      { offset: 0.004, color: M_RED },
+      { offset: 0.006, color: M_LIGHT },
+      { offset: 0.008, color: M_DARK },
+    ]);
+  }
+}

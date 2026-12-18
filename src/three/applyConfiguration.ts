@@ -104,6 +104,12 @@ export function applyConfiguration(
     tintNamed(group, "Metal", tone(configuration, "metal", preview), "color");
     tintNamed(group, "Button", tone(configuration, "button", preview), "color");
     tintNamed(group, "Trim", tone(configuration, "trim", preview), "color");
+    // Piping boots have no decorative seam stitching.
+    const hasPiping = Boolean(group.getObjectByName("Piping"));
+    for (const name of ["Thread_Main", "Thread_On_Main", "Thread_On_Accent"]) {
+      const mesh = group.getObjectByName(name);
+      if (mesh) mesh.visible = !hasPiping;
+    }
   });
 
   const knobColors: Record<string, [string, ColorChoice][]> = {
