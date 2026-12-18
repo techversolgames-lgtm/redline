@@ -49,13 +49,13 @@ export function FullscreenPreview({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-3 text-[#222] sm:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-[80] flex items-stretch justify-stretch bg-[#eceae6] text-[#222]" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Product preview"
+        aria-label="Larger 3D product preview"
         onClick={(event) => event.stopPropagation()}
-        className="flex h-[min(860px,92vh)] max-h-[100dvh] w-[min(1180px,96vw)] overflow-hidden rounded-2xl bg-[#f7f5f1] shadow-[0_24px_80px_rgba(0,0,0,0.45)] ring-1 ring-black/10 max-sm:h-[min(100dvh,100%)] max-sm:w-full max-sm:rounded-none"
+        className="flex h-full max-h-[100dvh] w-full overflow-hidden bg-[#f7f5f1]"
       >
         {sidebarOpen && (
           <aside className="flex w-[min(320px,88vw)] shrink-0 flex-col border-r border-[#e4e0d8] bg-[#1c1a17] text-white">

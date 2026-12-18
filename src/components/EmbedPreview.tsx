@@ -17,6 +17,7 @@ const FORM_KEYS: Partial<Record<keyof OrderState, string>> = {
   leather: "leather",
   secondary: "twotone",
   thread: "thread",
+  layout: "layout",
   finishing: "Finishing",
   quad: "FinishingColorQuad",
   stripe: "FinishingColorStripes",
@@ -122,24 +123,31 @@ function setParentFullscreen(open: boolean) {
         inset: 0 !important;
         width: 100vw !important;
         height: 100vh !important;
+        max-height: 100dvh !important;
         z-index: 2147483000 !important;
         border: 0 !important;
-        background: rgba(20, 18, 15, 0.55) !important;
+        background: #eceae6 !important;
       }
       body.redline-fs-lock { overflow: hidden !important; }
-      /* Site chrome sits above the embed iframe — hide it while the popup is open */
+      /* Hide order-page chrome so Expand is a full product preview, not a page scrap */
       body.redline-fs-lock .aTop,
       body.redline-fs-lock .aTopCenter,
       body.redline-fs-lock .zMenu,
       body.redline-fs-lock .zMenuContainer,
       body.redline-fs-lock .is-fixed,
       body.redline-fs-lock .fixedTotalCenter,
+      body.redline-fs-lock .mOrderLeft_Wrap,
+      body.redline-fs-lock .mOrderPreviewBox,
+      body.redline-fs-lock .mOrderPreviewAll,
       body.redline-fs-lock .__up_sv_pill,
       body.redline-fs-lock #__up_frame,
       body.redline-fs-lock [id^="__up_"],
       body.redline-fs-lock [class^="__up_"],
+      body.redline-fs-lock [id^="envlv"],
+      body.redline-fs-lock [class*="envolve"],
       body.redline-fs-lock iframe[name^="__privateStripe"],
       body.redline-fs-lock iframe[name^="__up"] {
+        display: none !important;
         visibility: hidden !important;
         pointer-events: none !important;
       }
@@ -192,10 +200,12 @@ export function EmbedPreview() {
       const form = parentForm();
       if (!form) return;
       const finishing = fieldValue(form, "Finishing");
+      const layout = fieldValue(form, "layout");
       applyPayload({
         leather: fieldValue(form, "leather") || "Black",
         secondary: fieldValue(form, "twotone") || "None",
         thread: fieldValue(form, "thread") || "Red",
+        layout: layout === "4-PANEL" || layout === "AXIS" ? layout : "none",
         finishing: FINISHING.has(finishing as Finishing) ? (finishing as Finishing) : "none",
         quad: fieldValue(form, "FinishingColorQuad") || "Red",
         stripe: fieldValue(form, "FinishingColorStripes") || "Red",
@@ -238,6 +248,7 @@ export function EmbedPreview() {
   }, [
     order.custom,
     order.finishing,
+    order.layout,
     order.leather,
     order.piping,
     order.pleats,

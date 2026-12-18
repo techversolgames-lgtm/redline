@@ -2223,6 +2223,32 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 										}
 										#redline-3d-slot, #redline-3d-slot iframe { height: 420px !important; }
 									}
+									/* Keep 3D preview on phones — theme CSS hides #mOrderRight_Side_Widget below 639px */
+									@media (max-width: 639px) {
+										#mOrderRight_Side_Widget.mOrderRight,
+										#mOrderRight_Side_Widget,
+										.mOrderRight_Side_Widget {
+											display: block !important;
+											width: 100% !important;
+											flex: 1 1 auto !important;
+											position: relative !important;
+											right: auto !important;
+											top: auto !important;
+										}
+										#redline-3d-slot, #redline-3d-slot iframe {
+											height: min(52vh, 420px) !important;
+											min-height: 280px !important;
+										}
+										#mobile-redline-3d-slot, #mobile-redline-3d-slot iframe {
+											height: min(52vh, 420px) !important;
+											min-height: 280px !important;
+											width: 100% !important;
+											border: 0 !important;
+											display: block !important;
+											background: #eceae6 !important;
+										}
+										#mobilepreviewSection, #mobilePreviewText { display: none !important; }
+									}
 								</style>
 								<div class="mOrderPreview" id="previewBox" style="display: block;">
 									<div class="mOrderName">Color preview&nbsp;</div>
@@ -2253,6 +2279,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 							
 							<div class="mOrderPreview" id="mobilePreview" style="display: block;">
 								<div class="mOrderName">Color preview&nbsp;</div>
+								<div id="mobile-redline-3d-slot"><iframe src="../?embed=1" title="3D preview" style="width:100%;height:min(52vh,420px);min-height:280px;border:0;display:block;background:#eceae6"></iframe></div>
 								<div id="mobilepreviewSection">
 									<table id="mobileColorPreview" width="200" border="0" cellspacing="0" cellpadding="0">
 										<tbody><tr>

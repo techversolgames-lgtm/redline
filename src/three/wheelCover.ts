@@ -1,7 +1,6 @@
-import { CatmullRomCurve3, Group, MathUtils, Mesh, MeshStandardMaterial, TubeGeometry, Vector3 } from "three";
+import { Group, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { bootSeams, bootStripes, zigzagThread } from "../config/bootFinishes";
-import { LEATHER_MATERIALS, resolveListedColor, THREAD_MATERIALS } from "../config/materials";
-import { threadPaintId } from "../config/orderScene";
+import { LEATHER_MATERIALS, resolveListedColor } from "../config/materials";
 import type { OrderState } from "../features/order/store";
 import { StitchBatch } from "./bootStitches";
 import { getQuality } from "./quality";
@@ -75,12 +74,12 @@ export function createWheel(order: OrderState, count: 3 | 4, audi: boolean) {
   const radius = 17.2 + (padded ? 2.8 : 0) + layer;
   const halfGrip = Math.PI * radius;
   const custom = order.finishing === "CUSTOM" ? order.custom : "";
-  const piping = order.finishing === "PIPING";
   const parallel = order.pleats === "PARALLEL";
   const pleated = parallel || order.pleats === "DIAMOND";
   const stitches = new StitchBatch(1);
-  const thread = (panel: Panel, choice = order.thread) =>
-    resolveListedColor(THREAD_MATERIALS, threadPaintId(order, panel.side, choice)).hex;
+  // Client: wheel thread is one continuous line — always primary leather colour.
+  const threadHex = resolveListedColor(LEATHER_MATERIALS, order.leather).hex;
+  const thread = () => threadHex;
   const bump = (x: number) => Math.exp(-x * x);
   const distanceFromSpoke = (s: number) => {
     let distance = Infinity;
@@ -94,7 +93,7 @@ export function createWheel(order: OrderState, count: 3 | 4, audi: boolean) {
   for (const panel of coverPanels(order, count === 4)) {
     const { from, to, marker } = panel;
     const material = marker ? leather(marker, true) : panel.side === "main" ? primary : accent;
-    const color = thread(panel);
+    const color = thread();
     const span = to - from;
     const sample = (s: number, v: number) => {
       const a = s / R;
@@ -136,24 +135,16 @@ export function createWheel(order: OrderState, count: 3 | 4, audi: boolean) {
     root.add(rim);
 
     // Lacings stop at spoke roots — Redline wraps those junctions separately.
-    const rows: readonly [number, string][] =
-      bootSeams[custom] ??
-      (order.finishing === "QUADRUPLE"
-        ? [
-            [-5.5, thread(panel, order.quad)],
-            [-2.4, color],
-            [2.4, color],
-            [5.5, thread(panel, order.quad)],
-          ]
-        : [
-            [-2.6, color],
-            [2.6, color],
-          ]);
+    // Quadruple / piping finishes are boot-only on the live order form.
+    const rows: readonly [number, string][] = bootSeams[custom] ?? [
+      [-2.6, color],
+      [2.6, color],
+    ];
     const n = Math.max(1, Math.round(span / 5));
     const step = span / n;
     for (let i = 0; i < n; i++) {
       const s = from + i * step;
-      if (distanceFromSpoke(s + step / 2) < 9 || piping) continue;
+      if (distanceFromSpoke(s + step / 2) < 9) continue;
       if (custom === "BASEBALL") {
         for (const sign of [-1, 1] as const) {
           stitches.stitch((t) => sample(s + step * (0.18 + t * 0.58), sign * t * 5.2), color, 0.62);
@@ -173,10 +164,6 @@ export function createWheel(order: OrderState, count: 3 | 4, audi: boolean) {
         }
       }
     }
-    if (piping) {
-      const path = Array.from({ length: steps + 1 }, (_, i) => sample(from + (span * i) / steps, 0).point);
-      root.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(path), steps, 1.9, 10, false), leather(order.piping)));
-    }
     if (!marker && (pleated || custom === "DIAMOND STITCHING")) {
       for (const slope of parallel ? [0] : [-1, 1]) {
         for (let x = Math.floor((from - halfGrip) / pitch) * pitch; x < to + halfGrip; x += pitch) {
@@ -189,6 +176,6 @@ export function createWheel(order: OrderState, count: 3 | 4, audi: boolean) {
       }
     }
   }
-  if (!piping || pleated) root.add(stitches.mesh("Wheel_Stitching"));
+  root.add(stitches.mesh("Wheel_Stitching"));
   return root;
 }

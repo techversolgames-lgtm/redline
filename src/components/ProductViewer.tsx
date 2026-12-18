@@ -6,6 +6,7 @@ import { Group, NeutralToneMapping, PMREMGenerator, Vector3, type Material, type
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { slotForHit } from "../config/colors";
+import { finishOverlayStyle } from "../config/orderScene";
 import { BOOT_RING_URL, HANDBRAKES, KNOBS, styleById } from "../config/product";
 import { useConfigurator } from "../features/configurator/store";
 import { useStudio } from "../features/studio/store";
@@ -18,6 +19,7 @@ import { applyBootPatterns } from "../three/bootPatterns";
 import { useOrder } from "../features/order/store";
 import { mountHandbrake, raiseHandbrake } from "../three/handbrakeLeather";
 import { mountBootRing } from "../three/mountBootRing";
+import { mountFinishOverlay } from "../three/mountFinishOverlay";
 import { getQuality } from "../three/quality";
 import { gearOffset, GEARS, mountSoftBoot, type BootRig } from "../three/softLeather";
 import { swapKnob } from "../three/swapKnob";
@@ -75,9 +77,14 @@ function warmStyle(url: string) {
 function BootModel({ plain }: { plain: boolean }) {
   const style = useConfigurator((state) => state.configuration.style);
   const knob = useConfigurator((state) => state.configuration.knob);
+  const product = useConfigurator((state) => state.configuration.product);
+  const order = useOrder();
+  const overlay = product === "shift" ? finishOverlayStyle(order, "shift") : null;
   const styleUrl = styleById(style).url;
+  const overlayUrl = overlay ? styleById(overlay).url : styleUrl;
   const knobUrl = (KNOBS.find((item) => item.id === knob) ?? KNOBS[0]).url;
   const bootGltf = useGLTF(styleUrl);
+  const overlayGltf = useGLTF(overlayUrl);
   const knobGltf = useGLTF(knobUrl);
   const ringGltf = useGLTF(BOOT_RING_URL);
 
@@ -93,12 +100,13 @@ function BootModel({ plain }: { plain: boolean }) {
     const group = new Group();
     group.name = `style:${style}`;
     group.add(boot);
+    if (overlay) mountFinishOverlay(group, overlayGltf.scene);
     scene.add(group);
     const mounted = mountSoftBoot(scene);
     mountBootRing(scene, ringGltf.scene);
     const knobSources = { [knob]: knobGltf.scene } as unknown as Record<KnobId, Object3D>;
     return { ...mounted, knobSources };
-  }, [bootGltf.scene, knobGltf.scene, ringGltf.scene, style, knob]);
+  }, [bootGltf.scene, overlayGltf.scene, knobGltf.scene, ringGltf.scene, style, knob, overlay]);
 
   return <Boot rig={rig} plain={plain} />;
 }
