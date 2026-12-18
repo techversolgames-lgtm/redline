@@ -104,6 +104,11 @@ export function applyConfiguration(
     tintNamed(group, "Metal", tone(configuration, "metal", preview), "color");
     tintNamed(group, "Button", tone(configuration, "button", preview), "color");
     tintNamed(group, "Trim", tone(configuration, "trim", preview), "color");
+    // 2-panel GLB thread mesh follows fold valleys — hide until a clean seam thread exists.
+    if (style.id === "axis") {
+      const threadMesh = group.getObjectByName("Thread_Main");
+      if (threadMesh) threadMesh.visible = false;
+    }
   });
 
   const knobColors: Record<string, [string, ColorChoice][]> = {

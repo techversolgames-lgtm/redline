@@ -60,6 +60,9 @@ export function styleFor(order: OrderState, product: ProductId = "shift"): Style
   const custom = order.finishing === "CUSTOM" ? order.custom : "";
   const finish = order.finishing;
 
+  // True 2-panel shell only — no 4-panel stripe/racing/piping GLBs (wrong seams/UVs).
+  if (order.layout === "AXIS" && product === "shift") return "axis";
+
   if (finish === "STRIPES" || finish === "RACING" || finish === "PIPING") {
     if (needsPanelShell(order)) {
       if (finish === "RACING" && !racingLayoutAllowed(order)) return panelBase(order, product);
@@ -75,15 +78,23 @@ export function styleFor(order: OrderState, product: ProductId = "shift"): Style
 }
 
 /**
- * Stripe / racing / piping meshes merged onto a 2-panel or 4-panel base shell.
+ * Stripe / racing / piping meshes merged onto a 4-panel / two-tone shell.
+ * Never overlay 4-panel finish meshes onto the true 2-panel (AXIS) shell —
+ * UVs and seams do not match and produce the glitched stripes/threads.
  */
 export function finishOverlayStyle(order: OrderState, product: ProductId = "shift"): StyleId | null {
   if (product !== "shift") return null;
+  if (order.layout === "AXIS") return null;
   if (!needsPanelShell(order)) return null;
   if (order.finishing === "STRIPES") return "stripes";
   if (order.finishing === "RACING" && racingLayoutAllowed(order)) return "racing";
   if (order.finishing === "PIPING") return "piping";
   return null;
+}
+
+/** Finishes that need dedicated 2-panel GLBs (not ready yet on AXIS). */
+export function axisFinishBlocked(finishing: OrderState["finishing"]) {
+  return finishing === "STRIPES" || finishing === "RACING" || finishing === "PIPING" || finishing === "QUADRUPLE" || finishing === "CUSTOM";
 }
 
 function accentFor(order: OrderState) {
