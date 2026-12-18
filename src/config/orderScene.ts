@@ -20,7 +20,7 @@ export function threadPaintId(order: OrderState, side: "main" | "accent", choice
   return choice;
 }
 
-/** Racing stripes only on front-to-back (AXIS / default), not 4-panel. */
+/** Double racing stripes only on front-to-back (2-panel / AXIS / default), not 4-panel. */
 export function racingLayoutAllowed(order: OrderState) {
   return order.layout !== "4-PANEL";
 }
@@ -29,6 +29,15 @@ function twoTone(order: OrderState) {
   return otherLeather(order) !== order.leather;
 }
 
+/** Explicit customer layout choice (not factory default). */
+function layoutChosen(order: OrderState) {
+  return order.layout === "4-PANEL" || order.layout === "AXIS";
+}
+
+/**
+ * 4-PANEL → four panels (contrast shell).
+ * AXIS → two panels left/right (half shell).
+ */
 function panelBase(order: OrderState, product: ProductId): StyleId {
   if (order.layout === "4-PANEL") return "contrast";
   if (order.layout === "AXIS") return "half";
@@ -39,16 +48,23 @@ function panelBase(order: OrderState, product: ProductId): StyleId {
   return "half";
 }
 
+function needsPanelShell(order: OrderState) {
+  return layoutChosen(order) || twoTone(order);
+}
+
 /**
- * Base boot/handbrake shell. When two-tone + stripes/racing/piping, keep a
- * half/contrast shell so Leather_Accent stays; finish meshes come from overlay.
+ * Base boot/handbrake shell.
+ * When layout is chosen, always use 2-panel or 4-panel shell; stripe/piping overlays sit on top.
  */
 export function styleFor(order: OrderState, product: ProductId = "shift"): StyleId {
   const custom = order.finishing === "CUSTOM" ? order.custom : "";
   const finish = order.finishing;
 
   if (finish === "STRIPES" || finish === "RACING" || finish === "PIPING") {
-    if (twoTone(order)) return panelBase(order, product);
+    if (needsPanelShell(order)) {
+      if (finish === "RACING" && !racingLayoutAllowed(order)) return panelBase(order, product);
+      return panelBase(order, product);
+    }
     if (finish === "STRIPES") return "stripes";
     if (finish === "RACING") return racingLayoutAllowed(order) ? "racing" : panelBase(order, product);
     return "piping";
@@ -59,12 +75,11 @@ export function styleFor(order: OrderState, product: ProductId = "shift"): Style
 }
 
 /**
- * Stripe / racing / piping GLB to merge onto a two-tone base shell.
- * Null when the base style already is that finish GLB.
+ * Stripe / racing / piping meshes merged onto a 2-panel or 4-panel base shell.
  */
 export function finishOverlayStyle(order: OrderState, product: ProductId = "shift"): StyleId | null {
   if (product !== "shift") return null;
-  if (!twoTone(order)) return null;
+  if (!needsPanelShell(order)) return null;
   if (order.finishing === "STRIPES") return "stripes";
   if (order.finishing === "RACING" && racingLayoutAllowed(order)) return "racing";
   if (order.finishing === "PIPING") return "piping";

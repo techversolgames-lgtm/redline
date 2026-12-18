@@ -44,7 +44,10 @@ export function ColorSelect({
   );
 }
 
-type OrderActions = Pick<OrderState, "set" | "leather" | "secondary" | "thread" | "finishing" | "quad" | "stripe" | "racing" | "piping" | "custom" | "pleats" | "wheelpadding" | "wheeltype">;
+type OrderActions = Pick<
+  OrderState,
+  "set" | "leather" | "secondary" | "thread" | "layout" | "finishing" | "quad" | "stripe" | "racing" | "piping" | "custom" | "pleats" | "wheelpadding" | "wheeltype"
+>;
 
 export function OrderParamsForm({
   order,
@@ -117,15 +120,50 @@ export function OrderParamsForm({
         </select>
       </label>
 
+      {shown === "shift-boot" && (
+        <label className="block text-sm">
+          Shift boot layout
+          <select
+            name="layout"
+            className={select}
+            value={order.layout}
+            onChange={(event) => {
+              const layout = event.target.value as OrderState["layout"];
+              // Racing stripes are front-to-back only.
+              if (layout === "4-PANEL" && order.finishing === "RACING") {
+                order.set({ layout, finishing: "STRIPES" });
+                return;
+              }
+              order.set({ layout });
+            }}
+          >
+            <option value="none">Default (like my factory boot)</option>
+            <option value="4-PANEL">4-panel (X seams)</option>
+            <option value="AXIS">2-panel (left / right, front-to-back)</option>
+          </select>
+        </label>
+      )}
+
       <fieldset>
         <legend className="text-sm">Style of your products</legend>
         <div className={`${compact ? "mt-1.5" : "mt-2"} space-y-1 text-sm`}>
-          {FINISHING.map(([id, label]) => (
-            <label key={id} className="flex items-center gap-2">
-                    <input type="radio" name={radioName} value={id} checked={order.finishing === id} onChange={() => order.set({ finishing: id })} />
-              {label}
-            </label>
-          ))}
+          {FINISHING.map(([id, label]) => {
+            const racingBlocked = id === "RACING" && order.layout === "4-PANEL";
+            return (
+              <label key={id} className={`flex items-center gap-2 ${racingBlocked ? "opacity-45" : ""}`}>
+                <input
+                  type="radio"
+                  name={radioName}
+                  value={id}
+                  checked={order.finishing === id}
+                  disabled={racingBlocked}
+                  onChange={() => order.set({ finishing: id })}
+                />
+                {label}
+                {racingBlocked ? " (2-panel layout only)" : ""}
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 

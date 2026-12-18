@@ -375,10 +375,21 @@ export function OrderPanel() {
         </Field>
 
         <Field label="Shift boot layout">
-          <select className={SELECT} value={order.layout} onChange={(event) => order.set({ layout: event.target.value as OrderState["layout"] })}>
+          <select
+            className={SELECT}
+            value={order.layout}
+            onChange={(event) => {
+              const layout = event.target.value as OrderState["layout"];
+              if (layout === "4-PANEL" && order.finishing === "RACING") {
+                order.set({ layout, finishing: "STRIPES" });
+                return;
+              }
+              order.set({ layout });
+            }}
+          >
             <option value="none">Default, like the factory boot</option>
-            <option value="4-PANEL">4-panel, stitching forms an X (+$9)</option>
-            <option value="AXIS">Front-to-back axis (+$9)</option>
+            <option value="4-PANEL">4-panel (X seams) (+$9)</option>
+            <option value="AXIS">2-panel left / right, front-to-back (+$9)</option>
           </select>
         </Field>
 
