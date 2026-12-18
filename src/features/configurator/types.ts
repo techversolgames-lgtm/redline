@@ -1,4 +1,4 @@
-export type StyleId = "half" | "contrast" | "stripes" | "racing" | "piping" | "single";
+export type StyleId = "half" | "axis" | "contrast" | "stripes" | "racing" | "piping" | "single";
 export type ProductId = "shift" | "brake";
 export type KnobId = "ivory" | "billet" | "twin";
 export type ColorSlot =

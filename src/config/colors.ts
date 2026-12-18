@@ -51,7 +51,7 @@ export function choiceFor(configuration: Configuration, slot: ColorSlot): ColorC
 
 export function slotAvailable(configuration: Configuration, slot: ColorSlot): boolean {
   const brake = configuration.product === "brake";
-  const twoTone = configuration.style === "half" || configuration.style === "contrast";
+  const twoTone = configuration.style === "half" || configuration.style === "axis" || configuration.style === "contrast";
   if (slot === "grip" || slot === "metal" || slot === "button" || slot === "trim") return brake;
   if (slot === "secondary") return twoTone;
   if (slot === "thread") return configuration.style !== "piping";
@@ -71,7 +71,9 @@ export function slotAvailable(configuration: Configuration, slot: ColorSlot): bo
 export function slotLabel(configuration: Configuration, slot: ColorSlot): string {
   switch (slot) {
     case "primary":
-      return configuration.style === "half" || configuration.style === "contrast" ? "Main leather" : "Leather";
+      return configuration.style === "half" || configuration.style === "axis" || configuration.style === "contrast"
+        ? "Main leather"
+        : "Leather";
     case "secondary":
       return "Accent leather";
     case "thread":

@@ -8,6 +8,12 @@ export const STYLES: StyleChoice[] = [
     url: "/models/styles/01-two-tone.glb",
   },
   {
+    id: "axis",
+    label: "2-panel front-to-back",
+    detail: "True left and right panels with seams only on the front and back.",
+    url: "/models/styles/07-two-panel-axis.glb",
+  },
+  {
     id: "contrast",
     label: "Contrasting thread",
     detail: "Each leather half keeps the other half's thread colour.",
@@ -69,6 +75,7 @@ export const BOOT_RING_URL = "/models/ring.glb";
 
 export const HANDBRAKES: { id: StyleId; url: string }[] = [
   { id: "half", url: "/models/handbrakes/01-two-tone.glb" },
+  { id: "axis", url: "/models/handbrakes/01-two-tone.glb" },
   { id: "contrast", url: "/models/handbrakes/02-contrasting-thread.glb" },
   { id: "stripes", url: "/models/handbrakes/03-seam-stripes.glb" },
   { id: "racing", url: "/models/handbrakes/04-racing-stripes.glb" },

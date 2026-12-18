@@ -5,6 +5,7 @@ import { KNOBS, STYLES } from "./product";
 
 export const STYLE_PRICE: Record<StyleId, number> = {
   half: 189,
+  axis: 198,
   contrast: 214,
   stripes: 239,
   racing: 269,

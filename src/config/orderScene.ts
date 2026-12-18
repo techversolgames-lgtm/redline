@@ -36,11 +36,11 @@ function layoutChosen(order: OrderState) {
 
 /**
  * 4-PANEL → four panels (contrast shell).
- * AXIS → two panels left/right (half shell).
+ * AXIS → true 2-panel left/right shell.
  */
 function panelBase(order: OrderState, product: ProductId): StyleId {
   if (order.layout === "4-PANEL") return "contrast";
-  if (order.layout === "AXIS") return "half";
+  if (order.layout === "AXIS") return product === "shift" ? "axis" : "half";
   if (product === "shift" && (order.finishing === "CUSTOM" || order.finishing === "QUADRUPLE" || order.pleats !== "No")) {
     return "contrast";
   }
