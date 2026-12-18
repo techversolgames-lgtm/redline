@@ -1,6 +1,5 @@
 import { bootSpecialStyles } from "../../config/bootFinishes";
 import { LEATHER_MATERIALS, THREAD_MATERIALS, materialById } from "../../config/materials";
-import { axisFinishBlocked } from "../../config/orderScene";
 import type { Finishing, OrderState } from "../../features/order/store";
 import type { RenderedProduct } from "../../preview/cartProducts";
 
@@ -130,14 +129,9 @@ export function OrderParamsForm({
             value={order.layout}
             onChange={(event) => {
               const layout = event.target.value as OrderState["layout"];
-              // Racing stripes are front-to-back only.
+              // Racing stripes are front-to-back (2-panel) only.
               if (layout === "4-PANEL" && order.finishing === "RACING") {
-                order.set({ layout, finishing: "none" });
-                return;
-              }
-              // 2-panel shell has no matching stripe/thread finish meshes yet.
-              if (layout === "AXIS" && axisFinishBlocked(order.finishing)) {
-                order.set({ layout, finishing: "none" });
+                order.set({ layout, finishing: "STRIPES" });
                 return;
               }
               order.set({ layout });
@@ -152,30 +146,21 @@ export function OrderParamsForm({
 
       <fieldset>
         <legend className="text-sm">Style of your products</legend>
-        {order.layout === "AXIS" && shown === "shift-boot" && (
-          <p className={`${compact ? "mt-1" : "mt-1.5"} text-xs text-[#666]`}>
-            2-panel preview shows left/right leather. Stripes, racing, piping, and quadruple need matching 2-panel models
-            next.
-          </p>
-        )}
         <div className={`${compact ? "mt-1.5" : "mt-2"} space-y-1 text-sm`}>
           {FINISHING.map(([id, label]) => {
             const racingBlocked = id === "RACING" && order.layout === "4-PANEL";
-            const axisBlocked = shown === "shift-boot" && order.layout === "AXIS" && axisFinishBlocked(id);
-            const blocked = racingBlocked || axisBlocked;
             return (
-              <label key={id} className={`flex items-center gap-2 ${blocked ? "opacity-45" : ""}`}>
+              <label key={id} className={`flex items-center gap-2 ${racingBlocked ? "opacity-45" : ""}`}>
                 <input
                   type="radio"
                   name={radioName}
                   value={id}
                   checked={order.finishing === id}
-                  disabled={blocked}
+                  disabled={racingBlocked}
                   onChange={() => order.set({ finishing: id })}
                 />
                 {label}
                 {racingBlocked ? " (2-panel layout only)" : ""}
-                {axisBlocked ? " (needs 2-panel model)" : ""}
               </label>
             );
           })}

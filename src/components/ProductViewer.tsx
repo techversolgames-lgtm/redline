@@ -7,7 +7,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { slotForHit } from "../config/colors";
 import { finishOverlayStyle } from "../config/orderScene";
-import { BOOT_RING_URL, HANDBRAKES, KNOBS, styleById } from "../config/product";
+import { BOOT_RING_URL, HANDBRAKES, KNOBS, styleUrlFor } from "../config/product";
 import { useConfigurator } from "../features/configurator/store";
 import { useStudio } from "../features/studio/store";
 import { Tutorial } from "./Tutorial";
@@ -79,9 +79,10 @@ function BootModel({ plain }: { plain: boolean }) {
   const knob = useConfigurator((state) => state.configuration.knob);
   const product = useConfigurator((state) => state.configuration.product);
   const order = useOrder();
+  const layout = order.layout;
   const overlay = product === "shift" ? finishOverlayStyle(order, "shift") : null;
-  const styleUrl = styleById(style).url;
-  const overlayUrl = overlay ? styleById(overlay).url : styleUrl;
+  const styleUrl = styleUrlFor(style, layout);
+  const overlayUrl = overlay ? styleUrlFor(overlay, layout) : styleUrl;
   const knobUrl = (KNOBS.find((item) => item.id === knob) ?? KNOBS[0]).url;
   const bootGltf = useGLTF(styleUrl);
   const overlayGltf = useGLTF(overlayUrl);
@@ -90,8 +91,8 @@ function BootModel({ plain }: { plain: boolean }) {
 
   useEffect(() => {
     const next: StyleId = style === "half" ? "contrast" : "half";
-    return warmStyle(styleById(next).url);
-  }, [style]);
+    return warmStyle(styleUrlFor(next, layout));
+  }, [style, layout]);
 
   const rig = useMemo(() => {
     const scene = new Group();
@@ -106,7 +107,7 @@ function BootModel({ plain }: { plain: boolean }) {
     mountBootRing(scene, ringGltf.scene);
     const knobSources = { [knob]: knobGltf.scene } as unknown as Record<KnobId, Object3D>;
     return { ...mounted, knobSources };
-  }, [bootGltf.scene, overlayGltf.scene, knobGltf.scene, ringGltf.scene, style, knob, overlay]);
+  }, [bootGltf.scene, overlayGltf.scene, knobGltf.scene, ringGltf.scene, style, knob, overlay, layout]);
 
   return <Boot rig={rig} plain={plain} />;
 }

@@ -1,3 +1,4 @@
+import type { BootLayout } from "../features/order/store";
 import type { ColorChoice, Configuration, KnobId, StyleChoice, StyleId } from "../features/configurator/types";
 
 export const STYLES: StyleChoice[] = [
@@ -11,7 +12,7 @@ export const STYLES: StyleChoice[] = [
     id: "axis",
     label: "2-panel front-to-back",
     detail: "True left and right panels with seams only on the front and back.",
-    url: "/models/styles/07-two-panel-axis.glb",
+    url: "/models/styles/2panel/01-two-tone.glb",
   },
   {
     id: "contrast",
@@ -145,4 +146,20 @@ export function resolveColor(colors: ColorChoice[], id: string): ColorChoice {
 
 export function styleById(id: StyleId): StyleChoice {
   return STYLES.find((style) => style.id === id) ?? STYLES[0];
+}
+
+/** True 2-panel (AXIS) shells — same StyleIds, different GLBs. */
+const TWOPANEL_STYLE_URLS: Partial<Record<StyleId, string>> = {
+  half: "/models/styles/2panel/01-two-tone.glb",
+  axis: "/models/styles/2panel/01-two-tone.glb",
+  contrast: "/models/styles/2panel/02-contrasting-thread.glb",
+  stripes: "/models/styles/2panel/03-seam-stripes.glb",
+  racing: "/models/styles/2panel/04-racing-stripes.glb",
+  piping: "/models/styles/2panel/05-piping.glb",
+  single: "/models/styles/2panel/06_Single_Stripe.glb",
+};
+
+export function styleUrlFor(id: StyleId, layout: BootLayout = "none") {
+  if (layout === "AXIS" && TWOPANEL_STYLE_URLS[id]) return TWOPANEL_STYLE_URLS[id]!;
+  return styleById(id).url;
 }

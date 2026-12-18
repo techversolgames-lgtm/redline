@@ -29,18 +29,23 @@ function twoTone(order: OrderState) {
   return otherLeather(order) !== order.leather;
 }
 
-/** Explicit customer layout choice (not factory default). */
 function layoutChosen(order: OrderState) {
   return order.layout === "4-PANEL" || order.layout === "AXIS";
 }
 
 /**
  * 4-PANEL → four panels (contrast shell).
- * AXIS → true 2-panel left/right shell.
+ * AXIS → true 2-panel left/right (half / contrast 2panel GLBs).
  */
 function panelBase(order: OrderState, product: ProductId): StyleId {
   if (order.layout === "4-PANEL") return "contrast";
-  if (order.layout === "AXIS") return product === "shift" ? "axis" : "half";
+  if (order.layout === "AXIS") {
+    if (product === "shift" && (order.finishing === "CUSTOM" || order.finishing === "QUADRUPLE" || order.pleats !== "No")) {
+      return "contrast";
+    }
+    if (order.thread === "Contrasting" || (order.thread === "Matching" && twoTone(order))) return "contrast";
+    return "half";
+  }
   if (product === "shift" && (order.finishing === "CUSTOM" || order.finishing === "QUADRUPLE" || order.pleats !== "No")) {
     return "contrast";
   }
@@ -52,16 +57,9 @@ function needsPanelShell(order: OrderState) {
   return layoutChosen(order) || twoTone(order);
 }
 
-/**
- * Base boot/handbrake shell.
- * When layout is chosen, always use 2-panel or 4-panel shell; stripe/piping overlays sit on top.
- */
 export function styleFor(order: OrderState, product: ProductId = "shift"): StyleId {
   const custom = order.finishing === "CUSTOM" ? order.custom : "";
   const finish = order.finishing;
-
-  // True 2-panel shell only — no 4-panel stripe/racing/piping GLBs (wrong seams/UVs).
-  if (order.layout === "AXIS" && product === "shift") return "axis";
 
   if (finish === "STRIPES" || finish === "RACING" || finish === "PIPING") {
     if (needsPanelShell(order)) {
@@ -78,23 +76,16 @@ export function styleFor(order: OrderState, product: ProductId = "shift"): Style
 }
 
 /**
- * Stripe / racing / piping meshes merged onto a 4-panel / two-tone shell.
- * Never overlay 4-panel finish meshes onto the true 2-panel (AXIS) shell —
- * UVs and seams do not match and produce the glitched stripes/threads.
+ * Stripe / racing / piping meshes merged onto a two-tone base shell.
+ * Uses matching 2-panel finish GLBs when layout is AXIS (via styleUrlFor).
  */
 export function finishOverlayStyle(order: OrderState, product: ProductId = "shift"): StyleId | null {
   if (product !== "shift") return null;
-  if (order.layout === "AXIS") return null;
   if (!needsPanelShell(order)) return null;
   if (order.finishing === "STRIPES") return "stripes";
   if (order.finishing === "RACING" && racingLayoutAllowed(order)) return "racing";
   if (order.finishing === "PIPING") return "piping";
   return null;
-}
-
-/** Finishes that need dedicated 2-panel GLBs (not ready yet on AXIS). */
-export function axisFinishBlocked(finishing: OrderState["finishing"]) {
-  return finishing === "STRIPES" || finishing === "RACING" || finishing === "PIPING" || finishing === "QUADRUPLE" || finishing === "CUSTOM";
 }
 
 function accentFor(order: OrderState) {
